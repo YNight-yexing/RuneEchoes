@@ -1,5 +1,14 @@
 # 版本记录
 
+### [5.0 · 沉钟井](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v5.0)
+
+加入无追击、无倒计时的立体探索关卡，保留三庭遗迹。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v5.0/RuneEchoes-5.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v5.0)
+
+SHA-256  
+`71e4716b92010993680ea6b8545ac665a9ac6366570b3ee6efabeeaef9223e00`
+
 ### [4.0 · 三庭遗迹](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v4.0)
 
 加入三座庭院、六道机关、地图和守卫战斗。

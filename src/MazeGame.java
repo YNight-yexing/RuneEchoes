@@ -224,7 +224,13 @@ public class MazeGame extends JPanel {
         }while(flow()>=32768);
         initialPipes=pipes.clone();echoIndex=0;flash=0;
     }
+    Well well;
+    void startWell(){
+        lesson=-1;mapMode=0;elapsed=notice=hurt=pulse=bounce=0;
+        dirty=false;well=new Well(this);change(Mode.PLAY);
+    }
     void begin(int difficulty,long value){
+        well=null;
         seed=value;level=difficulty;rng=new Random(seed);
         dirty=true;guideCell=-1;while(!generate()){}seals();puzzles();alternatives();done=new boolean[3];count=mapMode=0;
         elapsed=notice=hurt=pulse=0;respawn();inv=0;
@@ -331,6 +337,7 @@ public class MazeGame extends JPanel {
     }
     void fire(){
         if(pulse>0)return;
+        if(well!=null){pulse=.5;sound(1);well.strike();return;}
         advance(3);pulse=.5;sound(1);
         for(Guard g:guards)if(g.hits<2&&g.range()<=2.2&&(g.a-x)*cos(yaw)+(g.b-y)*sin(yaw)>=.819*g.range()&&clear(x,y,g.a,g.b))g.push();
     }
@@ -353,8 +360,10 @@ public class MazeGame extends JPanel {
         double speed=(run?1.76:1.02)*dt/max(1,hypot(u,v));
         double ox=x,oy=y;
         double ax=x+(cos(yaw)*u-sin(yaw)*v)*speed,by=y+(sin(yaw)*u+cos(yaw)*v)*speed;
-        if(free(ax,y))x=ax;if(free(x,by))y=by;
+        if(well!=null){well.step(ax,y);well.step(x,by);}
+        else {if(free(ax,y))x=ax;if(free(x,by))y=by;}
         if(ox==x&&oy==y){locked=false;bounce=max(0,bounce-dt*8);}else{bounce=min(1,bounce+dt*7);phase+=dt*(run?16:11);}
+        if(well!=null){well.tick(dt);return;}
         seen[cell()]=true;
         if(room(cell())>=0)lesson=-1;
         if(cell()==start||cell()==sites[0]||cell()==sites[1]||cell()==sites[2])hp=3;
@@ -440,9 +449,11 @@ public class MazeGame extends JPanel {
         int side=n;int[] grid=wall,goals=sites;
         double ratio=min(1,min(2560./max(1,getWidth()),1440./max(1,getHeight())));
         int w=max(1,(int)round(getWidth()*ratio)),h=max(1,(int)round(getHeight()*ratio));
-        double[] a=new double[90];
+        double[] a=new double[215];
         a[0]=x;a[1]=y;a[2]=yaw;a[3]=pitch;a[4]=elapsed;
         a[5]=bob?.0026*bounce*sin(phase):0;a[6]=pulse;
+        if(well!=null)well.state(a);
+        else {
         for(int i=0;i<3;i++)a[7+i]=done[i]?1:0;
         a[10]=count==3?1:0;a[11]=guards.length;
         for(int i=0;i<guards.length;i++){
@@ -451,6 +462,7 @@ public class MazeGame extends JPanel {
         }
         a[76]=sx;a[77]=sy;a[78]=spark;
         for(int i=0;i<3;i++){a[79+i]=open[i]?15:masks[i];a[82+i]=open[i]?1:0;a[85+i]=weights[i];}a[88]=weights[3];
+        }
         if(test){
             prepare();if(fresh)layout3D(side,grid,goals);
             if(width!=w||height!=h){width=w;height=h;screen=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);}
@@ -519,15 +531,15 @@ public class MazeGame extends JPanel {
         g.fillRect(0,0,1280,720);
         label(g,"深廊：符文回响",976,126,52,WHITE);
         label(g,"R U N E    E C H O E S",976,170,20,GOLD);
-        label(g,"穿过三座庭院，解开六重机关",976,225,18,ICE);
+        button(g,772,188,408,"新章    沉钟井     /     水下回廊",this::startWell);
         for(int i=0;i<3;i++){
             int j=i;
-            button(g,772,260+i*68,408,LEVEL[i]+"      "+SIZE[i]+" × "+SIZE[i]+"      "+"上限 "+CAP[i]+" 名",()->begin(j,demo?DEMO:System.currentTimeMillis()));
+            button(g,772,260+i*68,408,"三庭遗迹    ·    "+LEVEL[i]+"    "+SIZE[i]+" × "+SIZE[i],()->begin(j,demo?DEMO:System.currentTimeMillis()));
         }
         box(g,850,478,18,18,demo?ICE:DARK,GOLD);
-        label(g,"固定演示种子   20261222",993,494,17,over(832,465,292,48)?ICE:DIM);
+        label(g,"三庭固定种子   20261222",993,494,17,over(832,465,292,48)?ICE:DIM);
         buttons.add(new Button(new Rectangle(832,465,292,48),()->demo=!demo));
-        button(g,772,544,195,"新手教程",this::help);
+        button(g,772,544,195,"三庭教程",this::help);
         button(g,985,544,195,full?"窗口化  F11":"全屏  F11",this::fullscreen);
         label(g,"F 交互   ·   左键挥剑   ·   M 地图   ·   Esc 暂停",976,655,17,WHITE);
     }
@@ -545,6 +557,13 @@ public class MazeGame extends JPanel {
             {"对准近处的守卫，按鼠标左键挥剑。","首次命中使其眩晕，半秒后再击中可驱散。","起点和祭坛格能回满生命。","失去三颗心会回到起点，符文仍在。"},
             {"三枚符文集齐后，罗盘会指向出口。","按 M 放大地图，寻找金色标记。","靠近开启的星门，面向它按 F 离开。","没有时间限制，别忘了偶尔抬头看星空。"}
         };
+        if(well!=null && back!=Mode.MENU){
+            headings=new String[]{"寻路与环视","唤醒铜钟","双池水线","勘测遗迹","穿过星门"};
+            lines[1]=new String[]{"鼠标左键挥剑，释放回响。","铜片会依次亮起，指示绕行方向。","听到钟声，分水轮便能工作。","静音时也能从左上角查看状态。"};
+            lines[2]=new String[]{"靠近轮盘按 F 调水。","两池水位反向变化，带动浮桥升降。","在固定平台上等待桥面齐平。","不需要跳跃，也没有倒计时。"};
+            lines[3]=new String[]{"按 M 查看已走区域，再按关闭。","上下两层有重叠，注意抬头和回看。","H 逐步显示更具体的提示。","重复操作轮盘可以恢复原来的水位。"};
+            lines[4]=new String[]{"从不同高度观察北方的星门。","你走过的桥也可以成为配重。","渡槽尽头，走入星门即可离开。","沉钟井没有追击战，尽情探索。"};
+        }
         label(g,"新手教程     /     0"+(page+1)+"     ·     05",640,139,18,GOLD);
         label(g,headings[page],640,201,35,WHITE);
         if(page==0)g.drawImage(art.menu,284,260,548,498,90,120,1460,1355,null);
@@ -576,15 +595,16 @@ public class MazeGame extends JPanel {
         if(mode==Mode.PUZZLE){panel(g);return;}
         boolean win=mode==Mode.WIN;
         gem(g,1,640,137,72,true);
-        label(g,win?"你已带着三枚符文离开深廊":"游戏暂停",640,223,36,WHITE);
-        label(g,LEVEL[level]+"    ·    用时 "+(int)elapsed/60+" 分 "+(int)elapsed%60+" 秒    ·    种子 "+seed,640,271,18,GOLD);
+        label(g,win?(well!=null?"沉钟再鸣，星门已至":"你已带着三枚符文离开深廊"):"游戏暂停",640,223,36,WHITE);
+        label(g,well!=null?"沉钟井    ·    用时 "+(int)elapsed/60+" 分 "+(int)elapsed%60+" 秒":LEVEL[level]+"    ·    用时 "+(int)elapsed/60+" 分 "+(int)elapsed%60+" 秒    ·    种子 "+seed,640,271,18,GOLD);
         if(!win){
             button(g,470,307,340,"继续游戏",()->change(Mode.PLAY));
             button(g,286,307,163,"新手教程",this::help);
             button(g,831,307,163,full?"窗口  F11":"全屏  F11",this::fullscreen);
         }
-        button(g,470,382,340,win?"同种子重玩":"同种子重新开始",()->begin(level,seed));
-        button(g,470,457,340,win?"新种子重玩":"新种子重新开始",()->begin(level,System.currentTimeMillis()));
+        if(well!=null)button(g,470,382,340,"重新探索沉钟井",this::startWell);
+        else button(g,470,382,340,win?"同种子重玩":"同种子重新开始",()->begin(level,seed));
+        if(well==null)button(g,470,457,340,win?"新种子重玩":"新种子重新开始",()->begin(level,System.currentTimeMillis()));
         button(g,470,532,340,"返回主菜单",()->change(Mode.MENU));
     }
     void resetPuzzle(){
@@ -782,7 +802,7 @@ public class MazeGame extends JPanel {
         double s=uiScale();g.translate((w-1280*s)/2,(h-720*s)/2);g.scale(s,s);
         if(mode==Mode.MENU)title(g);
         else if(mode==Mode.GUIDE)guide(g);
-        else if(mode==Mode.PLAY){hud(g);if(lesson>=0)lesson(g);}
+        else if(mode==Mode.PLAY){if(well!=null)well.hud(g);else hud(g);if(lesson>=0)lesson(g);}
         else overlay(g);
         g.dispose();
     }
@@ -795,8 +815,8 @@ public class MazeGame extends JPanel {
             try(SourceDataLine line=AudioSystem.getSourceDataLine(new AudioFormat(22050,16,1,true,false))){
                 lines.add(line);
                 try{
-                    double[] freq={270,160,110,90,440,523,330,415,494,659};
-                    int len=id==5?26000:id==4?14000:id==0?2300:6500;
+                    double[] freq={270,160,110,90,440,523,330,415,494,659,146.83};
+                    int len=id==10?52920:id==5?26000:id==4?14000:id==0?2300:6500;
                     byte[] data=new byte[len*2];double phase=0;
                     for(int j=0;j<len;j++){
                         double p=j/(double)len,f=freq[id];
@@ -804,6 +824,7 @@ public class MazeGame extends JPanel {
                         if(id>0&&id<4)f*=2.1-1.65*p;
                         phase+=2*PI*f/22050;
                         int v=(int)(4800*min(1,j/160.)*pow(1-p,1.5)*(sin(phase)+.28*sin(phase*2.01)+(id==3?.6*sin(phase*.74):0)));
+                        if(id==10)v=(int)(5700*min(1,j/60.)*exp(-4*p)*(sin(phase)+.62*sin(phase*2.71)+.34*sin(phase*4.18)+.38*sin(phase*1.009)));
                         data[2*j]=(byte)v;data[2*j+1]=(byte)(v>>8);
                     }
                     line.open(new AudioFormat(22050,16,1,true,false));line.start();line.write(data,0,data.length);line.drain();
@@ -849,6 +870,12 @@ public class MazeGame extends JPanel {
         }else if(mode==Mode.PLAY){
             if(k==VK_B){bob=!bob;say(bob?"步伐起伏已开启":"步伐起伏已关闭");}
             if(k==VK_SHIFT)burst=.105;
+            if(well!=null){
+                if(k==VK_F)well.use();
+                if(k==VK_M)mapMode=1-mapMode;
+                if(k==VK_H){well.hint++;well.hintTime=7;}
+                return;
+            }
             if(k==VK_R){int r=room(cell());if(r>=0&&!open[r]){masks[r]=r==2?starting:0;say("石台已重置");}}
             if(k==VK_M){mapMode=(mapMode+1)%3;if(mapMode==1)advance(2);}
             if(k==VK_TAB){lesson=-1;mapMode=0;}
@@ -906,3 +933,6 @@ public class MazeGame extends JPanel {
         });
     }
 }
+
+
+

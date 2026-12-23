@@ -549,6 +549,7 @@ void sword(double pulse,double sway){
  }
  glPopMatrix();
 }
+#include "Well.h"
 extern "C" {
 JNIEXPORT void JNICALL Java_MazeGame_ime(JNIEnv*,jclass){
  HWND f=GetForegroundWindow();DWORD pid=0;GetWindowThreadProcessId(f,&pid);
@@ -601,7 +602,7 @@ JNIEXPORT void JNICALL Java_MazeGame_layout3D(JNIEnv* e,jclass,jint n,jintArray 
  for(int i:sites)lamps.push_back({center(i)+Z*.4,{.12,.79,.93}});
 }
 JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,int w,int h,jdoubleArray params){
- double f[90]={};e->GetDoubleArrayRegion(params,0,e->GetArrayLength(params),f);
+ double f[215]={};e->GetDoubleArrayRegion(params,0,e->GetArrayLength(params),f);
  camX=f[0];camY=f[1];dir=f[2];tilt=f[3];now=f[4];
  glViewport(0,0,w,h);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
  glMatrixMode(GL_PROJECTION);glLoadIdentity();double edge=.0059;
@@ -609,9 +610,10 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  glMatrixMode(GL_MODELVIEW);glLoadIdentity();
  V right={-sin(dir),cos(dir),0},forward={cos(dir)*cos(tilt),sin(dir)*cos(tilt),sin(tilt)},up=cross(forward,right);
  double mat[]={right.x,up.x,-forward.x,0,right.y,up.y,-forward.y,0,0,up.z,-forward.z,0,0,0,0,1};
- glLoadMatrixd(mat);sky();glClear(GL_DEPTH_BUFFER_BIT);
- glTranslated(-camX,-camY,-.205-f[5]);
+ glLoadMatrixd(mat);if(f[89])moon=V{.24,-1,.355}.unit();sky();glClear(GL_DEPTH_BUFFER_BIT);
+ glTranslated(-camX,-camY,-.205-f[5]-f[90]);
  GLfloat haze[]={.04f,.073f,.11f,1};glFogfv(GL_FOG_COLOR,haze);glFogi(GL_FOG_MODE,GL_EXP2);glFogf(GL_FOG_DENSITY,.155);glEnable(GL_FOG);
+ if(f[89])wellScene(f);else {
  frame++;
  for(int i=0;i<N*N;i++)if(!mapGrid[i]){
   V delta=center(i)-V{camX,camY,0};
@@ -644,8 +646,12 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   aura(p,.22,fire*f[78]*3);
   for(int i=0;i<26;i++){V d={rnd()-.5,rnd()-.5,rnd()-.27};V q=p+d*t-Z*(t*t*1.61);rod(q,q+d*.035,.003,.0002,i%3?fire:ice,4);}
  }
+ }
  glDisable(GL_FOG);glClear(GL_DEPTH_BUFFER_BIT);sword(f[6],f[5]*2.8);
  auto out=e->GetPrimitiveArrayCritical(pixels,NULL);
  glReadPixels(0,0,w,h,0x80E1,GL_UNSIGNED_BYTE,out);e->ReleasePrimitiveArrayCritical(pixels,out,0);
 }
 }
+
+
+

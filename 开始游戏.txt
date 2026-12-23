@@ -1,7 +1,15 @@
-深廊：符文回响 4.0　｜　三庭遗迹
+﻿深廊：符文回响 5.0　｜　沉钟井与三庭遗迹
 Windows 11 x64 便携版
 
 完整解压，双击 RuneEchoes.exe。请保留旁边的 app 和 runtime 文件夹。游戏离线运行，退出后不保存进度。
+ 
+【新章 · 沉钟井】
+主菜单第一个按钮进入。手工设计的固定关卡，无追击、无倒计时。先从望井台观察星门和井下的路。
+WASD 移动，鼠标环视，左键挥剑释放回响。接近轮盘按 F 操作。转桥和调水需要几秒，等桥面齐平再走。
+H 逐级提示，M 开关勘测图。北针只标方位。Esc 暂停后可看本章教程或重来。走进星门即通关。
+长按 Shift 持续冲刺到停步，短按短冲。B 切换步伐起伏。F11 切换全屏，也可使用窗口最大化。
+
+【经典模式 · 三庭遗迹】
 建议先勾选固定演示种子 20261222 选择轻松。按 Tab 跳过开局引导，主菜单和暂停菜单可查看图文教程。
 
 WASD 移动，鼠标环视。短按 Shift 短暂加速，长按 0.35 秒后可松开，停下结束冲刺。
@@ -24,13 +32,10 @@ F 操作，Esc 暂停或从机关返回。R 重置未完成的庭院石台。F11
 只在探索中计时。补充时优先选择隔墙、离玩家有一段距离且不在安全区的空位，找不到合适位置就跳过本轮。达到上限时可能调动远处守卫。庭院禁止守卫进入。
 
 技术与源码
-游戏由 Java Swing 与 C++ OpenGL 组成，使用本机显卡驱动。渲染上限 2560×1440，保持显示器比例，2K 纹理包含从 AI 原图插值生成的材质。使用网格射线计算静态光源遮挡，配合距离衰减和动态光晕。
-src 内含游戏、渲染和打包材质的源文件。app/RuneEchoes.jar 内的 art 包含图片和预转换的数据。运行时许可位于 runtime/legal。
-如需在 JDK 17 或以上的电脑编译，在 src 文件夹用 PowerShell 依次运行
-jar xf ..\app\RuneEchoes.jar art
-Copy-Item ..\app\Ruins.dll .
-javac -encoding UTF-8 MazeGame.java
-java MazeGame
-若已设置 JAVA_HOME 并安装 MinGW-w64，可在 src 中重新编译本地库
-g++ -O2 -std=c++17 -shared -static -I "$env:JAVA_HOME\include" -I "$env:JAVA_HOME\include\win32" Ruins.cpp -o Ruins.dll -lopengl32 -lglu32 -lgdi32 -limm32 -luser32
-如需重新生成预转换数据，将 art 放在 src/pack/art 后于 src 运行 javac Pack.java 和 java Pack，再将生成的 bin 文件复制回 src/art。
+使用 Java Swing、JNI 和 Windows OpenGL，渲染上限 2560×1440。沿用 4.0 的 AI 素材及经过预处理的纹理。沉钟井使用独立的场景模型、预设光照和程序化水面，水位与回响由机关状态驱动。
+src 内含游戏与渲染源码。app/RuneEchoes.jar 内的 art 包含材质和预转换数据。运行时许可位于 runtime/legal。
+如需重新编译，先退出游戏，安装 JDK 21 和 MinGW-w64，设置 JAVA_HOME 并将 g++ 加入 PATH，在 src 目录下用 PowerShell 7 运行 ./build.ps1。该命令更新已有包中的 JAR 和 DLL。
+Walk.java 是自动通关及截图测试，可在 src 目录执行
+javac -cp ../app/RuneEchoes.jar Walk.java
+../runtime/bin/java -cp "../app/RuneEchoes.jar;." Walk
+

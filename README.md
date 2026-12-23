@@ -2,9 +2,9 @@
 
 第一人称遗迹迷宫游戏 · Windows x64 · Java
 
-**4.0 · 三庭遗迹**　加入三座庭院、六道机关、地图和守卫战斗。
+**5.0 · 沉钟井**　加入无追击、无倒计时的立体探索关卡，保留三庭遗迹。
 
-[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v4.0/RuneEchoes-4.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
+[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v5.0/RuneEchoes-5.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
 
 完整解压后运行 RuneEchoes.exe，保留旁边的 app 与 runtime 文件夹。无需单独安装 Java。
 
