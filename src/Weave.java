@@ -454,6 +454,7 @@ final class Weave {
         int[] out=Arrays.copyOf(g.sites,4+n*n);
         for(int j:bridge)out[4+j]=-2;
         for(int j:gate)out[4+j]=-1;
+        out[4+west]=out[4+east]=-3;
         return out;
     }
     void state(double[] f){

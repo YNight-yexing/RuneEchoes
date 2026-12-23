@@ -1,4 +1,4 @@
-﻿深廊 · 符文回响    10.0    Windows x64
+﻿深廊 · 符文回响    11.0    Windows x64
 
 完整解压，运行 RuneEchoes.exe，保留 app 和 runtime。兼容启动器为 RuneEchoes-compat.exe。
 
@@ -19,7 +19,7 @@ Esc 暂停，F3 性能信息，F11 全屏，B 步伐起伏。
 重编译
 使用 JDK 21、MinGW-w64 和 PowerShell 7。设置 JAVA_HOME，把 g++ 和 windres 加入 PATH。关闭游戏后在 src 中运行 ./build.ps1，保留同版本 app/RuneEchoes.jar 用于提取美术资源。
 在 src 中可运行以下测试，截图保存在当前目录。
-javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java WeaveTest.java Topology.java
+javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java WeaveTest.java Topology.java SkyTest.java
 ../runtime/bin/java -cp "../app/RuneEchoes.jar;." Topology
 ../runtime/bin/java -cp "../app/RuneEchoes.jar;." WeaveTest
-
+../runtime/bin/java -cp "../app/RuneEchoes.jar;." SkyTest

@@ -115,6 +115,7 @@ void lantern(V p,V out){
  rod(p,p+Z*.06+out*.007,.017,.001,fire);
 }
 bool lampAt(int i,int k){
+ if(campaign&&pit[i]==-3)return false; // Lift guides occupy the wall fixture positions.
  return ((i*31+k*13)%11==0||(i==N+1&&k==(mapGrid[N+2]?0:1)));
 }
 
@@ -282,37 +283,7 @@ void lighting(bool on){
  GLfloat d[]={-.4f,.2f,.9f,0},light[]={.69f,.78f,.94f,1},ambient[]={.36f,.39f,.46f,1};
  glLightfv(GL_LIGHT0,GL_POSITION,d);glLightfv(GL_LIGHT0,GL_DIFFUSE,light);glLightModelfv(GL_LIGHT_MODEL_AMBIENT,ambient);
 }
-GLuint stars=0;
-void sky(){
- if(!stars){stars=glGenLists(1);glNewList(stars,GL_COMPILE);
- tex(3);glBegin(GL_QUADS);
- for(int i=-80;i<80;i++)for(int j=0;j<40;j++)for(int k=0;k<4;k++){
-  double u=(i+(k==1||k==2))/160.,t=(j+(k>=2))/40.,a=u*pi*2,b=t*pi/2;
-  col(V{.72,.79,.88}*(1-.74*pow(t,9)));
-  uv(V{cos(a)*cos(b),sin(a)*cos(b),sin(b)}*48,.5+2*u,1-t);
- }glEnd();tex(0);
- glBegin(GL_QUAD_STRIP);
- for(int i=0;i<=160;i++){
-  double a=2*pi*i/160;
-  col({.029,.067,.115});v({40*cos(a),40*sin(a),.02});
-  col({.062,.135,.20});v({40*cos(a),40*sin(a),-8});
- }
- glEnd();
- gen.seed(43);glPointSize(1);glBegin(GL_POINTS);
- for(int i=0;i<4800;i++){V p=V{rnd()-.5,rnd()-.5,rnd()*.5}.unit();col(V{.79,.87,1}*(.2+.8*rnd()));v(p*(29+15*rnd()));}glEnd();
- glEndList();}glCallList(stars);
- V m=moon*24;tex(10);ball(m,{.91,.91,.91},{1,1,1},64);tex(0);aura(m-moon,3.5,{.27,.37,.52});
- // Finite translucent ribbons across the celestial vault.
- glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE);glDepthMask(0);
- for(int j=0;j<3;j++){
-  glBegin(GL_QUAD_STRIP);
-  for(int i=0;i<=320;i++){
-   double a=i*pi/160,z=10+2.4*sin(a*4+now*.045+j*.4)+sin(a*11),r=18-j;
-   col(V{.005,.043,.034}*(.48+.22*sin(a*13)+.2*cos(a*66)));
-   v({r*cos(a),r*sin(a),z});col({0,0,0});v({r*cos(a),r*sin(a),z+4+cos(a*33)});
-  }glEnd();
- }glDepthMask(1);glDisable(GL_BLEND);
-}
+#include "Firmament.h"
 void gateway(bool open){
  V p=Z*.414;glPushMatrix();move(p);
  static GLuint rim=0;
@@ -576,8 +547,11 @@ JNIEXPORT jstring JNICALL Java_MazeGame_renderer(JNIEnv* e,jclass){
 }
 JNIEXPORT void JNICALL Java_MazeGame_texture(JNIEnv* e,jclass,jint id,jint w,jint h,jbyteArray data){
  tex(id);auto p=e->GetByteArrayElements(data,NULL);
+ glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+ if(id==12)Vault::relief((unsigned char*)p,w,h);
  glTexParameteri(GL_TEXTURE_2D,0x8191,GL_TRUE);
- glTexImage2D(GL_TEXTURE_2D,0,GL_RGB,w,h,0,0x80E0,GL_UNSIGNED_BYTE,p);
+ glTexImage2D(GL_TEXTURE_2D,0,GL_RGB,w,h,0,id>=11?GL_RGB:0x80E0,GL_UNSIGNED_BYTE,p);
+ glPixelStorei(GL_UNPACK_ALIGNMENT,4);
  glTexParameterf(GL_TEXTURE_2D,0x84FE,8.f);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
  e->ReleaseByteArrayElements(data,p,JNI_ABORT);tex(0);
@@ -605,13 +579,14 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  glMatrixMode(GL_MODELVIEW);glLoadIdentity();
  V right={-sin(dir),cos(dir),0},forward={cos(dir)*cos(tilt),sin(dir)*cos(tilt),sin(tilt)},up=cross(forward,right);
  double mat[]={right.x,up.x,-forward.x,0,right.y,up.y,-forward.y,0,0,up.z,-forward.z,0,0,0,0,1};
- glLoadMatrixd(mat);sky();glClear(GL_DEPTH_BUFFER_BIT);
+ glLoadMatrixd(mat);sky(.205+f[5]+f[90]);glClear(GL_DEPTH_BUFFER_BIT);
  glTranslated(-camX,-camY,-.205-f[5]-f[90]);
- GLfloat haze[]={.04f,.073f,.11f,1};glFogfv(GL_FOG_COLOR,haze);glFogi(GL_FOG_MODE,GL_EXP2);glFogf(GL_FOG_DENSITY,f[91]<0&&f[90]>.88?.11:.155);glEnable(GL_FOG);
+ float high=clamp(float((f[90]-.7)*1.3),0.f,1.f);
+ GLfloat haze[]={.04f+.13f*high,.073f+.22f*high,.11f+.28f*high,1};glFogfv(GL_FOG_COLOR,haze);glFogi(GL_FOG_MODE,GL_EXP2);glFogf(GL_FOG_DENSITY,.155-.024*high);glEnable(GL_FOG);
  frame++;
  for(int i=0;i<N*N;i++)if(!mapGrid[i]){
   V delta=center(i)-V{camX,camY,0};
-  if(delta.len()>11||delta.dot(forward)<-1.6){if(lists[i]&&frame-age[i]>180){glDeleteLists(lists[i],1);lists[i]=0;}continue;}
+  if(delta.len()>11+4*high||delta.dot(forward)<-1.6){if(lists[i]&&frame-age[i]>180){glDeleteLists(lists[i],1);lists[i]=0;}continue;}
   bool show=delta.len()<2||(f[91]<0&&f[90]>.93);
   for(double dx:{-.47,0.,.47})for(double dy:{-.47,0.,.47})
     if(!show&&visible({camX,camY,.25},center(i)+V{dx,dy,.25}))show=true;
@@ -635,7 +610,7 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   tex(7);glBegin(GL_QUADS);
   for(int i=0;i<N*N;i++)if(mapGrid[i]){
    V p=center(i)+Z*(H-.042);
-   if(hypot(p.x-camX,p.y-camY)>13)continue;
+   if(hypot(p.x-camX,p.y-camY)>15)continue;
    col(stone*(.62+.09*sin(i*35.)));
    uv(p+V{-.5,-.5,0},0,0);uv(p+V{.5,-.5,0},2,0);
    uv(p+V{.5,.5,0},2,2);uv(p+V{-.5,.5,0},0,2);
@@ -665,3 +640,4 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  glReadPixels(0,0,w,h,0x80E1,GL_UNSIGNED_BYTE,out);e->ReleasePrimitiveArrayCritical(pixels,out,0);
 }
 }
+

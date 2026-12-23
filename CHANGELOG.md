@@ -1,5 +1,14 @@
 # 版本记录
 
+### [11.0 · 星海群山](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v11.0)
+
+补齐高架低视角的天空黑带。加入三层远山、云海、立体月球与缓慢流动的极光，使用 AI 生成的银河、月面和岩层材质。保留转桥与四印解谜。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v11.0/RuneEchoes-11.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v11.0)
+
+SHA-256  
+**5fd5b40d9334ddcf987bb746db35bea56fc4765842acc96b509bfac9b5fd488d**
+
 ### [10.0 · 回廊转桥](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v10.0)
 
 深廊迷宫新增双升台和可旋转的高架桥。折光需要在紫台仰瞄日环，潮汐需要在蓝台俯瞄水闸。修复光束悬空截断、光路与镜面脱离及近身遮挡。困难仍需集齐四印。

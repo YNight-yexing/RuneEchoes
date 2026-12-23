@@ -228,6 +228,14 @@ public class MazeGame extends JPanel {
                 texture(id,w,h,b);
             }catch(java.io.IOException ex){throw new IllegalStateException(ex);}
         }
+        for(int id=11;id<=13;id++){
+            BufferedImage img=asset(id==11?"Galaxy":id==12?"Luna":"Alpine");
+            int w=img.getWidth(),h=img.getHeight();
+            int[] rgba=img.getRGB(0,0,w,h,null,0,w);
+            byte[] rgb=new byte[w*h*3];int k=0;
+            for(int p:rgba){rgb[k++]=(byte)(p>>>16);rgb[k++]=(byte)(p>>>8);rgb[k++]=(byte)p;}
+            texture(id,w,h,rgb);
+        }
         ready=true;
     }
     void render(){

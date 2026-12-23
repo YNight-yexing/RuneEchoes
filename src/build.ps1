@@ -8,7 +8,7 @@ Push-Location $stage
 & "$jdk/bin/jar" xf $jar art
 Pop-Location
 if($LASTEXITCODE){throw "Resources failed"}
-Copy-Item art/Tide.png "$stage/art/Tide.png" -Force
+Copy-Item art/*.png "$stage/art/" -Force
 & "$jdk/bin/javac" -encoding UTF-8 -d $stage MazeGame.java Weave.java
 if($LASTEXITCODE){throw "Java failed"}
 & "$jdk/bin/jar" --create --file "$stage/RuneEchoes.jar" --main-class MazeGame -C $stage art
