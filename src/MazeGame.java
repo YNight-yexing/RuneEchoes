@@ -410,6 +410,11 @@ public class MazeGame extends JPanel {
     }
     static Art art;
     static native boolean initGL();
+    static native String renderer();
+    volatile String gpu="";
+    boolean metrics;
+    long fpsStart;
+    int fpsCount,fps;
     static native void layout3D(int n,int[] walls,int[] sites);
     static native void texture(int id,int w,int h,byte[] data);
     static native void draw3D(int[] pixels,int w,int h,double[] state);
@@ -430,6 +435,7 @@ public class MazeGame extends JPanel {
     void prepare(){
         if(ready)return;
         if(!initGL())throw new IllegalStateException("无法建立 OpenGL 上下文");
+        gpu=renderer();
         for(int id=1;id<=10;id++){
             int w=2048,h=id==3||id==7||id==10?1024:2048;
             try(var stream=MazeGame.class.getResourceAsStream("/art/"+id+".bin")){
@@ -474,7 +480,13 @@ public class MazeGame extends JPanel {
                 draw3D(pixels(target),w,h,a);
                 SwingUtilities.invokeLater(()->{
                     spare=screen;screen=target;width=w;height=h;pending=false;
-                    if(mode!=Mode.PLAY)repaint();
+                    if(mode==Mode.PLAY){
+                        long now=System.nanoTime();fpsCount++;
+                        if(now-fpsStart>=1000000000L){
+                            fps=(int)round(fpsCount*1.e9/(now-fpsStart));fpsStart=now;fpsCount=0;
+                        }
+                    }
+                    repaint();
                 });
             }catch(Throwable e){SwingUtilities.invokeLater(()->{
                 pending=false;change(Mode.MENU);JOptionPane.showMessageDialog(this,e.getMessage());
@@ -825,6 +837,9 @@ public class MazeGame extends JPanel {
             int a=(int)ceil(1280*cover),b=(int)ceil(720*cover);
             g.drawImage(art.menu,(w-a)/2,(h-b)/2,a,b,null);
         }else{
+            if(!test&&mode==Mode.PLAY&&!pending){
+                long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));previous=now;
+            }
             if(mode==Mode.PLAY||screen==null||dirty)render();
             if(screen!=null)g.drawImage(screen,0,0,w,h,null);
             else {g.setColor(DARK);g.fillRect(0,0,w,h);label(g,"正在进入遗迹…",w/2,h/2,26,GOLD);g.dispose();return;}
@@ -839,6 +854,12 @@ public class MazeGame extends JPanel {
         else if(mode==Mode.GUIDE)guide(g);
         else if(mode==Mode.PLAY){if(well!=null)well.hud(g);else hud(g);if(lesson>=0)lesson(g);}
         else overlay(g);
+        if(metrics&&mode==Mode.PLAY){
+            g.setFont(new Font(FONT,Font.PLAIN,15));
+            String text=(fps==0?"…":fps)+" FPS    "+width+" × "+height+"    "+gpu;
+            g.setColor(DARK);g.fillRect(12,14,g.getFontMetrics().stringWidth(text)+24,30);
+            g.setColor(WHITE);g.drawString(text,24,35);
+        }
         g.dispose();
     }
     // Audio work runs off the Swing event thread.
@@ -868,7 +889,7 @@ public class MazeGame extends JPanel {
         });
     }
     void change(Mode next){
-        focus=0;mode=next;locked=false;held=burst=0;keys.clear();buttons.clear();
+        fpsStart=previous=System.nanoTime();fpsCount=fps=0;focus=0;mode=next;locked=false;held=burst=0;keys.clear();buttons.clear();
         if(test)return;
         boolean play=mode==Mode.PLAY;
         setCursor(play&&robot!=null?hidden:Cursor.getDefaultCursor());
@@ -897,6 +918,7 @@ public class MazeGame extends JPanel {
     void press(int k){
         if(!keys.add(k))return;
 
+        if(k==VK_F3){metrics=!metrics;return;}
         if(k==VK_F11){fullscreen();keys.add(k);return;}
         if(mode!=Mode.PLAY&&mode!=Mode.PUZZLE&&!buttons.isEmpty()){
             if(k==VK_UP||k==VK_DOWN){focus=Math.floorMod(focus+(k==VK_UP?-1:1),buttons.size());repaint();return;}
@@ -955,7 +977,8 @@ public class MazeGame extends JPanel {
         });
         previous=System.nanoTime();
         timer=new javax.swing.Timer(16,e->{
-            long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));if((mode==Mode.MENU||mode==Mode.PAUSE||mode==Mode.WIN||mode==Mode.GUIDE)&&now-lastMenuFrame>33000000){lastMenuFrame=now;repaint();}previous=now;if(mode==Mode.PLAY&&!pending||mode==Mode.PUZZLE&&active==1&&!alternate[1])repaint();
+            if(mode==Mode.PLAY)return;
+            long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));if((mode==Mode.MENU||mode==Mode.PAUSE||mode==Mode.WIN||mode==Mode.GUIDE)&&now-lastMenuFrame>33000000){lastMenuFrame=now;repaint();}previous=now;if(mode==Mode.PUZZLE&&active==1&&!alternate[1])repaint();
         });
     }
     public static void main(String[] args){

@@ -20,12 +20,13 @@ struct V {
  V unit()const{return *this*(1/max(.00001,len()));}
 };
 V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+#include "StoneBatch.h"
 void col(V c){glColor3d(c.x,c.y,c.z);}
 void v(V p){glVertex3d(p.x,p.y,p.z);}
 void uv(V p,double u,double t){glTexCoord2d(u,t);v(p);}
 void move(V p){glTranslated(p.x,p.y,p.z);}
 void rot(double d,double x,double y,double z){glRotated(d,x,y,z);}
-void tex(int id){if(id){glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,id);}else glDisable(GL_TEXTURE_2D);}
+void tex(int id){if(Bake::current){Bake::current->material=id;return;}if(id){glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,id);}else glDisable(GL_TEXTURE_2D);}
 HWND windowGL;HDC dc;HGLRC rc;GLUquadric* quad;
 int N,mapGrid[1024],sites[4],W=0,B=0;
 GLuint lists[1024];int age[1024],frame;
@@ -64,9 +65,11 @@ V irradiance(V p,V n){
  }return c;
 }
 void ball(V p,V size,V c,int seg=12){
+ if(Bake::current){Bake::current->sphere(p,size,c,seg);return;}
  glPushMatrix();move(p);glScaled(size.x,size.y,size.z);col(c);gluSphere(quad,1,seg,seg/2);glPopMatrix();
 }
 void rod(V a,V b,double r,double s,V c,int count=10){
+ if(Bake::current){Bake::current->shaft(a,b,r,s,c,count);return;}
  V d=b-a;glPushMatrix();move(a);double h=d.len();
  if(h<1e-7){glPopMatrix();return;}
  if(hypot(d.x,d.y)>1e-8)rot(acos(clamp(d.z/h,-1.,1.))*180/pi,-d.y,d.x,0);
@@ -142,6 +145,13 @@ void leaves(V p,V side,V out){
   V u=side*(w*cos(a))+out*(w*sin(a)),b=base+out*.006-Z*w*.49;
   V tip=base+side*(w*sin(a))-Z*1.89*w+out*.013;
   V c=V{.137,.181,.075}*(.46+rnd()*.59);
+  if(auto m=Bake::current){
+   for(int sign:{1,-1}){
+    m->point(base,c*.47,0,0);m->point(b,c*1.28,0,0);m->point(base+u*sign,c,0,0);
+    m->point(tip,c*.55,0,0);m->point(base+u*sign,c,0,0);m->point(b,c*1.39,0,0);
+   }
+   continue;
+  }
   glBegin(GL_TRIANGLES);
   for(int sign:{1,-1}){
    col(c*.47);v(base);col(c*1.28);v(b);col(c);v(base+u*sign);
@@ -291,6 +301,8 @@ void altar(int id,bool solved){
 }
 void gateway(bool open){
  V p=Z*.414;glPushMatrix();move(p);
+ static GLuint rim=0;
+ if(!rim){rim=glGenLists(1);glNewList(rim,GL_COMPILE);
  // Ashlar voussoirs with beveled front edges and recessed bronze tracks.
  for(int i=0;i<36;i++){
   glPushMatrix();rot(i*10,0,1,0);
@@ -305,19 +317,27 @@ void gateway(bool open){
    }glEnd();
   }
   tex(0);ball({0,-.082,.379},{.009,.005,.014},i%3?gold:ice);
-  if(i%3==0)aura({0,-.094,.38},.032,ice*.65);
   glPopMatrix();
  }
+ glEndList();}
+ glCallList(rim);
+ for(int i=0;i<12;i++)aura({.38*sin(i*pi/6),-.094,.38*cos(i*pi/6)},.032,ice*.65);
  ring({0,-.068,0},.331,.004,open?ice:gold,96);
  if(open){
-  tex(3);glBegin(GL_QUADS);
+  tex(3);
+  glMatrixMode(GL_TEXTURE);glPushMatrix();glTranslated(.5,.5,0);rot(now*.18*180/pi,0,0,1);glTranslated(-.5,-.5,0);glMatrixMode(GL_MODELVIEW);
+  static GLuint swirl=0;
+  if(!swirl){swirl=glGenLists(1);glNewList(swirl,GL_COMPILE);glBegin(GL_QUADS);
   for(int j=0;j<50;j++)for(int i=0;i<96;i++)for(int k=0;k<4;k++){
-   double a=(i+(k==1||k==2))*pi/48,r=(j+(k>=2))*.02,b=a+r*3.8-now*.18;
+   double a=(i+(k==1||k==2))*pi/48,r=(j+(k>=2))*.02,b=a+r*3.8;
    col({.8,1,1});uv({sin(a)*r*.334,.26*(1-r*r)-.051,cos(a)*r*.334},.5+cos(b)*r*.48,.5+sin(b)*r*.48);
-  }glEnd();tex(0);aura({0,-.086,0},.37,ice);
+  }glEnd();glEndList();}
+  glCallList(swirl);glMatrixMode(GL_TEXTURE);glPopMatrix();glMatrixMode(GL_MODELVIEW);tex(0);aura({0,-.086,0},.37,ice);
+  static GLuint mote=0;
+  if(!mote){mote=glGenLists(1);glNewList(mote,GL_COMPILE);ball({0,0,0},{.0016,.002,.0016},ice,8);glEndList();}
   for(int i=0;i<74;i++){
    double a=i*2.39+now*.4,r=.325-.125*pow(sin(17*i+.3*now),6);
-   V q={r*cos(a),-.09,r*sin(a)};ball(q,{.0016,.002,.0016},ice,8);aura(q,.016,ice);
+   V q={r*cos(a),-.09,r*sin(a)};glPushMatrix();move(q);glCallList(mote);glPopMatrix();aura(q,.016,ice);
   }
  }
  glPopMatrix();
@@ -492,6 +512,8 @@ void sword(double pulse,double sway){
   tex(4);rod(p+axis*.109,p+axis*.137,r+.009,r+.009,i%3?steel:brass,32);
   ball(p+V{-.025,.031,.051},{.006,.006,.006},brass);
  }
+ static GLuint grip=0;
+ if(!grip){grip=glGenLists(1);glNewList(grip,GL_COMPILE);
  tex(4);rod(U*(-.18),U*.117,.026,.025,leather,24);
  for(int i=-15;i<10;i++)rod(U*(i*.01),U*(i*.01+.002),.027,.027,brass*.6,20);
  tex(6);ball({0,-.17,0},{.038,.042,.038},brass,32);
@@ -520,7 +542,8 @@ void sword(double pulse,double sway){
  }
  tex(6);ball(U*.119,{.052,.057,.026},brass,32);
  lighting(false);tex(0);ring({0,.118,.027},.023,.003,brass);
- ball({0,.119,.028},{.012,.016,.011},ice*.62,24);aura({0,.119,.041},.028,ice*.48);
+ ball({0,.119,.028},{.012,.016,.011},ice*.62,24);glEndList();}
+ glCallList(grip);aura({0,.119,.041},.028,ice*.48);
  tex(4);
  // Ground blade: spine, dark fuller, polished flats and sharpened bevels.
  double xs[]={0,.15,.24,.34,.86,1},zs[]={.006,.005,.01,.012,.005,0};
@@ -582,6 +605,9 @@ JNIEXPORT jboolean JNICALL Java_MazeGame_initGL(JNIEnv*,jclass){
  quad=gluNewQuadric();gluQuadricTexture(quad,GL_TRUE);
  glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glClearColor(.011,.017,.034,1);
  return true;
+}
+JNIEXPORT jstring JNICALL Java_MazeGame_renderer(JNIEnv* e,jclass){
+ return e->NewStringUTF((const char*)glGetString(GL_RENDERER));
 }
 JNIEXPORT void JNICALL Java_MazeGame_texture(JNIEnv* e,jclass,jint id,jint w,jint h,jbyteArray data){
  tex(id);auto p=e->GetByteArrayElements(data,NULL);
@@ -652,6 +678,7 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  glReadPixels(0,0,w,h,0x80E1,GL_UNSIGNED_BYTE,out);e->ReleasePrimitiveArrayCritical(pixels,out,0);
 }
 }
+
 
 
 

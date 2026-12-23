@@ -1,6 +1,7 @@
 // Sunken Bell | +Y south, Z up. Static architecture compiled once.
 const V stone{.63,.72,.82},brass{.88,.59,.26},sea{.05,.64,.7};
 void face(V a,V b,V c,V d,double u,double t,V color){
+ if(Bake::current){Bake::current->panel(a,b,c,d,u,t,color);return;}
  glBegin(GL_QUADS);col(color*.8);uv(a,0,0);uv(b,u,0);col(color);uv(c,u,t);uv(d,0,t);glEnd();
 }
 void slab(double l,double t,double r,double b,double n,double s,double h,V tint,int id=9){
@@ -81,6 +82,9 @@ void wheel(V p,double t,bool active){
  tex(5);rod(p,p+Z*.19,.14,.085,stone,24);
  tex(4);rod(p+Z*.19,p+Z*.31,.055,.034,brass);
  glPushMatrix();move(p+Z*.31);rot(t*240,0,1,0);
+ static GLuint arms[2]={};
+ GLuint &handle=arms[active];
+ if(!handle){handle=glGenLists(1);glNewList(handle,GL_COMPILE);
  tex(0);ring({},.169,.014,brass,56);ring({},.133,.006,gold);
  for(int j=0;j<8;j++){
   V d{cos(j*pi/4),0,sin(j*pi/4)};
@@ -88,8 +92,8 @@ void wheel(V p,double t,bool active){
   ball(d*.205,{.016,.016,.016},gold);
  }
  rod({0,-.038,0},{0,.038,0},.055,.055,brass,24);tex(0);
- for(double k:{-.043,.043})ball({0,k,0},{.032,.014,.032},active?ice:fire);
- glPopMatrix();
+ for(double k:{-.043,.043})ball({0,k,0},{.032,.014,.032},active?ice:fire);glEndList();}
+ glCallList(handle);glPopMatrix();
  tex(0);aura(p+Z*.31,.26,(active?ice:fire)*.53);
 }
 V chimes[]={{5.8,10.17,.25},{4.75,10.17,.25},{3.46,10.33,.18},{3.46,9.31,.18},{4.53,9.18,.18},{5.43,9.18,.18}};
@@ -194,44 +198,30 @@ void architecture(double*f){
   for(double z=.04;z<1.87;z+=.15)rod(a+Z*z,a+Z*(z+.018),.045,.045,brass*1.55);
  }
 }
-void waterSurface(double l,double t,double r,double b,double z,double alpha){
- tex(0);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
- for(double x=l;x<r;x+=.067){
-  glBegin(GL_TRIANGLE_STRIP);
-  for(double y=t;y<b+.067;y+=.067)for(double u:{x,min(r,x+.067)}){
-   double w=min(y,b),m=sin(u*11+w*9+now*1.5)+.62*cos(18*w-2*now)+.31*sin(27*u-w*30+now);
-   double k=.53+.11*m+.39*pow(max(0.,m*.54),6)+.19*pow(cos(4*u+sin(w*8)*.2),14);
-   glColor4d(.035*k,.52*k,.65*k,alpha);
-   v({u,w,z+.007*m});
-  }glEnd();
- }glDisable(GL_BLEND);
-}
+#include "Ripple.h"
 void wellScene(double*f){
  glFogf(GL_FOG_DENSITY,.064);
- static GLuint ruins=0;
- if(!ruins){ruins=glGenLists(1);glNewList(ruins,GL_COMPILE);architecture(f);glEndList();}
- glCallList(ruins);
+ static Bake::Mesh ruins;
+ Bake::cached(ruins,[&]{architecture(f);});
  tex(0);
  for(V a:vector<V>{{2,8,0},{8.83,8,0},{5.16,3.03,.34},{1.12,2.36,.34},{1.12,5.83,1.54},{7.37,5.86,1.54},{5.23,1.63,1.54},{7.77,1.63,1.54}}){
    aura(a+V{0,.194,.44},.52,fire*.93);
  }
  double t=f[91];t=t*t*(3-2*t);
  double west=.49+t*1.05,east=1.54-t*1.05;
- spanDeck(f+96+8*7,west-1.54);spanDeck(f+96+10*7,east-1.54);
+ static Bake::Mesh decks[3];
+ glPushMatrix();glTranslated(0,0,west-1.54);Bake::cached(decks[0],[&]{spanDeck(f+96+8*7,0);});glPopMatrix();
+ glPushMatrix();glTranslated(0,0,east-1.54);Bake::cached(decks[1],[&]{spanDeck(f+96+10*7,0);});glPopMatrix();
  double u=f[88];u=u*u*(3-2*u);
  glPushMatrix();glTranslated(3.1,2.7,0);rot(90*u,0,0,1);glScaled(1,1-.16*pow(sin(pi*u),.5),1);glTranslated(-3.1,-2.7,0);
- double bridge[]={2.65,1.4,3.55,4,.34,.34,2};spanDeck(bridge,0);glPopMatrix();
+ double bridge[]={2.65,1.4,3.55,4,.34,.34,2};Bake::cached(decks[2],[&]{spanDeck(bridge,0);});glPopMatrix();
  wheel({3.83,.81,.34},u,true);
  wheel({6,8.48,0},t,f[93]);wheel({5.55,4.97,1.54},t,true);
- glPushMatrix();glTranslated(6.5,.97,1.54);glScaled(1.83,1.83,1.83);gateway(true);glPopMatrix();
- waterSurface(.7,.18,10.95,16.,-.72,1);
- waterSurface(2,4.94,5,6,west-.104,.88);
- waterSurface(5.65,2,7.35,4.6,east-.104,.88);
- if(t<.93){
-  waterSurface(9,6,10,8,-.016-t*.42,.72);
-  waterSurface(2.6,6,9,7,-.016-t*.42,.72);
-  waterSurface(2.6,4,3.6,6,-.016-t*.42,.72);
+ V gate={6.5,.97,2.3},eye={camX,camY,f[90]+.205},look={cos(dir)*cos(tilt),sin(dir)*cos(tilt),sin(tilt)};
+ if((gate-eye).dot(look)>-1.25){
+  glPushMatrix();glTranslated(6.5,.97,1.54);glScaled(1.83,1.83,1.83);gateway(true);glPopMatrix();
  }
+ pools(t,west,east);
  for(int i=0;i<6;i++){
   V p=chimes[i]+Z*.02;
   double s=f[95]?max(0.,1-abs(f[92]-.23*i)*1.4):0;
@@ -251,6 +241,8 @@ void wellScene(double*f){
   ring({},.08+f[92]*1.57,.006,ice*(1-f[92]/1.4),72);glPopMatrix();
  }
 }
+
+
 
 
 

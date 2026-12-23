@@ -1,5 +1,14 @@
 # 版本记录
 
+### [6.1 · 渲染修订](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v6.1)
+
+优化场景批处理，优先请求高性能 GPU，加入 F3 性能信息和兼容启动器。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v6.1/RuneEchoes-6.1-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v6.1)
+
+SHA-256  
+`86132470752a4a97da8ea78a9bf88915baa427a7cc80f5277d759ba6cc236521`
+
 ### [6.0 · 月下界面](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v6.0)
 
 更新菜单与地图，加入沉钟井分级提示。

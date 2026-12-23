@@ -1,9 +1,10 @@
-﻿深廊 · 符文回响    6.0
+﻿深廊 · 符文回响    6.1
 Windows x64
 
-完整解压后运行 RuneEchoes.exe。保留 app 和 runtime 文件夹。
+完整解压后运行 RuneEchoes.exe，优先请求高性能 GPU。游戏中按 F3 查看帧率、渲染尺寸和显卡。若启动失败，可用 RuneEchoes-compat.exe。保留 app 和 runtime 文件夹。
 方向键选择，回车确认，Esc 返回。游戏中按 Esc 查看操作。
 沉钟井按 H 逐级提示。三庭遗迹可选难度和种子。退出不保存。
 
 源码位于 src。重编译需要 JDK 21、MinGW-w64 与 PowerShell 7。
 设置 JAVA_HOME，把 g++ 加入 PATH，关闭游戏后运行 src/build.ps1。
+
