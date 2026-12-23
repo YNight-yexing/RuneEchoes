@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <random>
 using namespace std;
-constexpr double pi=3.14159265358979,H=1.12;
+constexpr double pi=3.14159265358979,H=1.29;
 struct V {
  double x,y,z;
  V operator+(V b)const{return{x+b.x,y+b.y,z+b.z};}
@@ -92,7 +92,12 @@ void aura(V p,double radius,V c){
 const V Z{0,0,1},dark{.067,.066,.058},gold{.61,.399,.16},ice{.17,.9,.99},fire{1,.55,.16};
 void lantern(V p,V out){
  V side=cross(out,Z);tex(4);
- rod(p-out*.155,p,.021,.012,dark);
+ // out points INTO the masonry. Riveted mounting plate + diagonal brace.
+ V anchor=p+out*.15;
+ rod(anchor,anchor-out*.039,.061,.057,gold*.56,16);
+ rod(anchor-out*.025,p+out*.058,.014,.011,dark,12);
+ rod(anchor-out*.031-Z*.036,p+out*.068,.009,.009,gold*.58);
+ for(int k=0;k<4;k++)ball(anchor-out*.04+side*(k%2?.031:-.031)+Z*(k<2?.031:-.031),{.006,.006,.006},gold);
  rod(p-Z*.122,p-Z*.082,.024,.065,gold*.56,6);
  rod(p-Z*.082,p-Z*.07,.072,.07,dark,6);
  rod(p+Z*.07,p+Z*.13,.084,.015,dark,6);
@@ -131,7 +136,7 @@ void pier(V p,double angle){
  tex(0);glPopMatrix();
 }
 void leaves(V p,V side,V out){
- for(int j=0;j<7;j++){
+ for(int j=0;j<4;j++){
   double a=rnd()*6.28,w=.006+.013*rnd();
   V base=p+side*((rnd()-.5)*.045)-Z*(rnd()*.016);
   V u=side*(w*cos(a))+out*(w*sin(a)),b=base+out*.006-Z*w*.49;
@@ -151,23 +156,23 @@ void masonry(int i,int k){
  tex(0);col({.042,.046,.049});glBegin(GL_QUADS);
  for(int j:{0,1,2,3})v(o+u*((j==1||j==2)?.5:-.5)+Z*(j>=2?H-.075:0));glEnd();
  tex(7);
- for(int row=0;row<11;row++){
-  double l=-.5,base=row*H/11,h=H/11-.0018;
+ double y0=0;for(int row=0;row<14;row++){
+  double y1=row==13?H:(row+1)*H/14+(rnd()-.5)*.042;double l=-.5,base=y0,h=y1-y0-.0015;y0=y1;
   while(l<.4999){
-   double end=min(.5,l+.16+.154*rnd());if(end>.421)end=.5;
+   double end=min(.5,l+.085+.212*rnd());if(end>.421)end=.5;
    double w=end-l-.002,depth=.008+.014*rnd(),bevel=.003+.005*rnd();
-   double hh=row==10?h*(.44+.62*rnd()):h;
+   double hh=row==13?h*(.44+.62*rnd()):h;
    V a=o+u*(l+.001)+Z*base;
    V outer[4],inner[4],light[4];
-   double s=rnd(),t=rnd(),tone=.91+rnd()*.26;
+   double s=rnd(),t=rnd(),tone=.78+rnd()*.44;tex(t<.41?10:7);
    for(int j=0;j<4;j++){
     bool right=j==1||j==2,top=j>=2;
     outer[j]=a+u*(right?w:0)+Z*(top?hh:0);
-    inner[j]=outer[j]+u*(right?-bevel:bevel)+Z*(top?-bevel:bevel)-out*depth;
+    inner[j]=outer[j]+u*((right?-1:1)*bevel*(.4+1.4*rnd()))+Z*((top?-1:1)*bevel*(.5+rnd()))-out*(depth+.006*rnd());
     light[j]=irradiance(inner[j],out*(-1))*tone;
    }
    glBegin(GL_QUADS);
-   auto pt=[&](V p,int j,double f){col(light[j]*f);uv(p,(s>.5?1-(p-a).dot(u)/w:(p-a).dot(u)/w),1-(p-a).z/hh);};
+   auto pt=[&](V p,int j,double f){col(light[j]*f);uv(p,s*.14+.86*(s>.5?1-(p-a).dot(u)/w:(p-a).dot(u)/w),.06+t*.11+.81*(1-(p-a).z/hh));};
    for(int j=0;j<4;j++)pt(inner[j],j,1);
    for(int j=0;j<4;j++){
     int b=(j+1)%4;double f=j==2?1.27:j==0?.41:.69;
@@ -178,9 +183,9 @@ void masonry(int i,int k){
  }
  tex(0);
  // Volumetric moss cushions, hanging root stems and angled leaves.
- for(int patch=0;patch<9;patch++){
+ for(int patch=0;patch<6;patch++){
   V p=o+u*(rnd()*.9-.45)-out*.028+Z*((patch<4?10:patch<7?0:int(rnd()*10))*H/11+.012);
-  int length=patch<4?int(5+rnd()*20):3;
+  int length=patch<4?int(4+rnd()*12):3;
   for(int j=0;j<length;j++){
    V q=p+u*(rnd()*.03-.015)-Z*.021;
    if(q.z<0)q.z=.016;
@@ -191,22 +196,47 @@ void masonry(int i,int k){
    glBegin(GL_TRIANGLES);col(V{.17,.23,.09}*f);v(q);v(edge);v(q-Z*.042-out*.02);glEnd();p=q;
   }
  }
- if((i*3+k)%4==1||i==N+1)pier(o+u*.354,k*90);
+ // Columns are freestanding inside the three courts only.
  if(lampAt(i,k))lantern(o-out*.15+Z*.407,out);
 }
 void cellMesh(int i){
  gen.seed(i*7531+47);nearLights.clear();
  for(auto l:lamps)if((center(i)-l.p).len()<2.6)nearLights.push_back(l);
- tex(2);glBegin(GL_QUADS);
- for(int a=0;a<16;a++)for(int b=0;b<16;b++)for(int j=0;j<4;j++){
-  double x=(a+(j==1||j==2))/16.,y=(b+(j>=2))/16.;
-  V p=center(i)+V{x-.5,y-.5,0};
-  col(irradiance(p+Z*.005,Z)*.89);uv(p,x,y);
- }glEnd();
+// Shared, jittered slab corners keep a continuous substrate. Each face has
+// its own worn bevel, slight lean and variation in height.
+ tex(0);col({.027,.029,.033});glBegin(GL_QUADS);
+ for(int j=0;j<4;j++)v(center(i)+V{j==1||j==2?.5:-.5,j>=2?.5:-.5,-.006});glEnd();
+ constexpr int side=8;
+ V node[side+1][side+1];
+ for(int a=0;a<=side;a++)for(int b=0;b<=side;b++){
+  double dx=a>0&&a<side?(rnd()-.5)*.048:0,dy=b>0&&b<side?(rnd()-.5)*.036:0;
+  node[a][b]=center(i)+V{a/8.-.5+dx,b/8.-.5+dy,-.0059};
+ }
+ for(int a=0;a<side;a++)for(int b=0;b<side;b++){
+  V p[]={node[a][b],node[a+1][b],node[a+1][b+1],node[a][b+1]},q[4],light[4],mid=(p[0]+p[1]+p[2]+p[3])*.25;
+  double height=.005+.003*rnd(),shade=.56+rnd()*.33,u=rnd(),t=rnd();
+  tex((a+3*b)%6?9:10);
+  for(int j=0;j<4;j++){
+   q[j]=p[j]+(mid-p[j])*(.025+.052*rnd())+Z*(height+rnd()*.0018);
+   light[j]=irradiance(q[j]+Z*.008,Z)*shade;
+  }
+  auto corner=[&](int k,bool high,double strength){
+   col(light[k]*strength);
+   uv(high?q[k]:p[k],.02+u*.45+.52*(k==1||k==2),.07+t*.28+.57*(k>=2));
+  };
+  glBegin(GL_QUADS);
+  for(int j=0;j<4;j++)corner(j,true,1);
+  for(int j=0;j<4;j++){
+   int k=(j+1)%4;corner(j,false,.16);corner(k,false,.16);corner(k,true,.73);corner(j,true,.73);
+  }glEnd();
+ }
  for(int k=0;k<4;k++)if(mapGrid[i+shift(k)])masonry(i,k);
  tex(0);
- for(int j=0;j<19;j++){
-  double s=rnd()*.018+.003;
+ for(int r=0;r<3;r++)for(int a:{-1,1})for(int b:{-1,1}){
+  if(i==sites[r]+a+b*N)pier(center(i)+V{.254*a,.254*b,0},0);
+ }
+ for(int j=0;j<9;j++){
+  double s=rnd()*.012+.003;
   ball(center(i)+V{rnd()-.5,rnd()-.5,0},{s,s*.79,s*.44},V{.18,.19,.2}*(.45+rnd()*.56),6);
  }
 }
@@ -218,7 +248,9 @@ void lighting(bool on){
  GLfloat d[]={-.4f,.2f,.9f,0},light[]={.69f,.78f,.94f,1},ambient[]={.36f,.39f,.46f,1};
  glLightfv(GL_LIGHT0,GL_POSITION,d);glLightfv(GL_LIGHT0,GL_DIFFUSE,light);glLightModelfv(GL_LIGHT_MODEL_AMBIENT,ambient);
 }
+GLuint stars=0;
 void sky(){
+ if(!stars){stars=glGenLists(1);glNewList(stars,GL_COMPILE);
  tex(3);glBegin(GL_QUADS);
  for(int i=-80;i<80;i++)for(int j=0;j<40;j++)for(int k=0;k<4;k++){
   double u=(i+(k==1||k==2))/160.,t=(j+(k>=2))/40.,a=u*pi*2,b=t*pi/2;
@@ -227,7 +259,8 @@ void sky(){
  }glEnd();tex(0);
  gen.seed(43);glPointSize(1);glBegin(GL_POINTS);
  for(int i=0;i<4800;i++){V p=V{rnd()-.5,rnd()-.5,rnd()*.5}.unit();col(V{.79,.87,1}*(.2+.8*rnd()));v(p*(29+15*rnd()));}glEnd();
- V m=moon*24;tex(1);ball(m,{.91,.91,.91},{1,1,1},64);tex(0);aura(m-moon,3.5,{.27,.37,.52});
+ glEndList();}glCallList(stars);
+ V m=moon*24;tex(10);ball(m,{.91,.91,.91},{1,1,1},64);tex(0);aura(m-moon,3.5,{.27,.37,.52});
  // Finite translucent ribbons across the celestial vault.
  glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE);glDepthMask(0);
  for(int j=0;j<3;j++){
@@ -295,77 +328,148 @@ void shadow(V p,double r){
  for(int j=0;j<=48;j++){double a=j*pi/24;glColor4f(0,0,0,0);v(p+V{cos(a)*r,sin(a)*r,.002});}
  glEnd();glDisable(GL_BLEND);glDepthMask(1);
 }
-void guard(bool stun){
- V metal{.67,.69,.73},trim=stun?ice:V{.69,.53,.29};
+void seals(int i,double *f){
+ V base=center(sites[i]);
+ if((base-V{camX,camY,0}).len()>4.8)return;
+ V theme=i==0?V{.31,.69,.84}:i==1?V{.97,.56,.17}:V{.54,.41,.99};
+ glPushMatrix();move(base+Z*.005);
+ glRotated(90,1,0,0);
+ for(double radius:{.32,.348,.89,.92})ring({},radius,.003,theme*.62,112);
+ for(int j=0;j<32;j++){
+  double a=j*pi/16;
+  V r={sin(a),0,cos(a)};
+  rod(r*.89,r*(j%4==0?.815:.866),.004,.002,gold,6);
+ }
+ if(i==0){
+  for(int j=0;j<8;j++){
+   double a=j*pi/4;
+   rod(V{sin(a),0,cos(a)}*.79,V{sin(a+pi*.75),0,cos(a+pi*.75)}*.79,.002,.002,theme*.6,6);
+  }
+ }else if(i==1){
+  for(int side:{-1,1})ring({.51*side,0,0},.176,.004,theme,40);
+ }else for(int j=0;j<4;j++){
+  rot(90,0,1,0);ring({.57,0,0},.144,.004,theme,40);
+ }
+ glPopMatrix();
+ for(int k=0;k<4;k++){
+  V p=base+V{k==0||k==3?-1.:1.,k<2?-1.:1.,0};
+  bool lit=int(f[79+i])&(1<<k);
+  V c=lit?ice:V{1,.52,.145};
+  shadow(p,.31);glPushMatrix();move(p);
+  tex(5);
+  rod({},Z*.042,.184,.15,{.35,.39,.42},8);
+  rod(Z*.042,Z*.168,.111,.08,{.42,.45,.47},8);
+  rod(Z*.168,Z*.194,.13,.14,{.51,.46,.37},12);
+  tex(0);rod(Z*.194,Z*.201,.139,.138,c*.69,16);
+  int beads=i==1?int(f[85+k]):k+1;
+  for(int j=0;j<beads;j++){
+   double a=j*2*pi/beads;
+   ball({cos(a)*.096,sin(a)*.096,.217},{.013,.013,.018},c,10);
+  }
+  if(i==0){
+   rod(Z*.25,Z*.31,.03,.002,c,5);rod(Z*.25,Z*.20,.03,.002,c,5);
+  }else if(i==1){
+   tex(4);for(int k=0;k<beads;k++)rod(Z*(.205+k*.013),Z*(.215+k*.013),.065,.063,gold,12);tex(0);
+  }else{
+   rot(now*25,0,0,1);ring(Z*.285,.071,.006,c);ball(Z*.285,{.053,.053,.053},lit?ice:dark);
+  }
+  aura(Z*.272,.124,c*.48);
+  glPopMatrix();
+ }
+}
+// Mantle of the tomb warden, suspended over independently swinging strips.
+void warden(bool stun){
+ V bone={.66,.57,.39},steel={.42,.44,.47},cloth={.17,.185,.212},heat=stun?ice:V{1,.34,.08};
+ double wave=sin(now*2.2);
  lighting(true);tex(6);
- // Scale the harness around the torso, with overlapping tassets and a split surcoat.
- for(int j=0;j<16;j++){
-  double a=j*pi/8;
-  V d={cos(a),sin(a),0};
-  V e={-sin(a),cos(a),0};
-  V low=d*.108+Z*(.023+.02*cos(5*a+now*3)),high=d*.069+Z*.238;
-  glBegin(GL_QUADS);col(V{.22,.19,.19}*(j%2?.64:1.));glNormal3d(d.x,d.y,0);
-  uv(low-e*.026,0,0);uv(low+e*.026,.31,0);uv(high+e*.018,.31,1);uv(high-e*.018,0,1);glEnd();
-  tex(4);rod(low-e*.024,high-e*.017,.002,.002,trim*.68);
+ rod(Z*.086,Z*.323,.091,.063,cloth,32);
+ for(int j=0;j<28;j++){
+  double a=2*pi*j/28;
+  V d={cos(a),sin(a),0},side={-sin(a),cos(a),0};
+  double end=.037+.039*sin(j*71.)+.013*wave;
+  glBegin(GL_QUAD_STRIP);
+  for(int h=0;h<=9;h++){
+   double t=h/9.,r=.066+.051*t*t+.009*sin(j*27.);
+   V p=d*r+Z*(.318*(1-t)+end*t)+V{sin(j*11.+now*2)*.017*t*t,.074*t*t,0};
+   col(cloth*(.74+.37*cos(j*11.)));glNormal3d(d.x,d.y,.2);
+   for(int k:{-1,1})uv(p+side*(k*r*.132),j*.061+k*.033,t);
+  }glEnd();
+ }
+ ball({0,0,.337},{.091,.063,.122},steel,28);
+ for(int j=0;j<8;j++){
+  double z=.238+j*.016,r=.061+.002*j;
+  tex(4);rod(Z*z,Z*(z+.018),r,r+.007,steel,16);
+ }
+ // Pointed hood with a recessed face.
+ tex(6);
+ for(int i=0;i<20;i++){
+  double a=i*pi/20;
+  V p={cos(a)*.068,.023,.427+sin(a)*.089};
+  V q={cos(a+pi/20)*.068,.023,.427+sin(a+pi/20)*.089};
+  glBegin(GL_QUADS);glNormal3d(cos(a),-.36,sin(a));col(cloth*1.55);
+  uv(p+V{0,-.106,-.011},i*.061,0);uv(q+V{0,-.106,-.011},(i+1)*.061,0);
+  uv(q+V{0,.056,-.042},(i+1)*.061,1);uv(p+V{0,.056,-.042},i*.061,1);glEnd();
+ }
+ ball({0,-.006,.438},{.061,.061,.073},cloth*.63,24);
+ lighting(false);tex(8);
+ // Curved, tapered bone mask with sculpted bridge, sockets and jaw.
+ glBegin(GL_QUADS);
+ for(int i=0;i<30;i++)for(int j=0;j<30;j++)for(int k=0;k<4;k++){
+  double u=(i+(k==1||k==2))/30.,t=(j+(k>=2))/30.,x=2*u-1;
+  double nose=.011*exp(-x*x*65-(t-.5)*(t-.5)*35);
+  double socket=.006*exp(-pow(abs(x)-.52,2)*24-pow(t-.33,2)*104);
+  double depth=.094-x*x*.039-.03*pow(2*t-1,2)+nose-socket;
+  col(V{.95,.88,.79}*(.96-.39*x*x-.21*t));
+  uv({x*(.052-.024*pow(t,3)),-depth,.499-.112*t},u,t);
+ }glEnd();tex(0);lighting(true);
+ for(int side:{-1,1}){
+  double s=side;
+  tex(1);V root={s*.053,.008,.474};
+  for(int j=0;j<7;j++){
+   V q=root+V{s*(.014+.009*sin(j*1.2)),.007*cos(j*2.),.012+j*.0026};
+   rod(root,q,.015-.002*j,.013-.002*j,bone,10);
+   if(j==1||j==3||j==4)rod(root,root+V{-.018*s,-.016,.066},.007,.0003,bone,10);
+   root=q;
+  }
+  tex(4);
+  for(int j=0;j<6;j++){
+   V a={0,-.071,.275+j*.016},b={s*(.079+j*.003),-.034,.299+j*.018};
+   rod(a,b,.007,.012,bone*.79);
+   rod(b,{s*.099,.016,b.z+.026},.012,.004,steel);
+  }
+  V shoulder={s*.109,0,.371},elbow={s*.146,-.009,.265+.019*s*wave};
+  V hand={s*.131,-.139,.206-.036*s*wave+.028*s};
   tex(6);
- }
- for(int j=0;j<7;j++){
-  double h=.137+j*.018,r=.089-.003*j;
-  rod(Z*h,Z*(h+.022),r,r-.006,metal,24);
-  tex(4);rod(Z*h,Z*(h+.002),r+.001,r+.001,trim,24);tex(6);
- }
- ball(Z*.306,{.099,.074,.085},metal,32);
- for(int sign:{-1,1}){
   for(int j=0;j<4;j++){
-   V a={0,-.075,.282+j*.013},b={sign*.092,-.043,.315+j*.013};
-   tex(4);rod(a,b,.004,.002,trim);
+   V a=shoulder+V{s*j*.01,0,-.016*j};
+   rod(a,a+Z*.031,.056,.033,steel,16);
+   tex(4);rod(a,a+Z*.003,.058,.056,gold,20);tex(6);
   }
   for(int j=0;j<5;j++){
-   V p={sign*(.114+j*.005),0,.365-j*.014};
-   double r=.05+.004*j;
-   tex(6);rod(p-Z*.013,p+Z*.014,r,r-.012,metal,24);
-   tex(4);rod(p-Z*.015,p-Z*.012,r+.001,r,trim,24);
+   V p=shoulder+V{j*.012*s,-.025+j*.011,0};
+   rod(p,p+V{(.01+j*.017)*s,.02,.095-j*.016},.013,.0004,steel);
   }
-  for(int j=0;j<4;j++){
-   V a={sign*(.097+j*.021),-.016,.37-j*.006};
-   rod(a,a+V{sign*(.016+j*.009),.003,.058-j*.006},.012,.0003,trim,14);
+  rod(shoulder,elbow,.029,.022,cloth);rod(elbow,hand,.032,.017,steel);
+  tex(4);ball(hand,{.022,.018,.028},steel);
+  for(int j=0;j<5;j++){
+   V a=hand+V{.009*(j-2),-.009,0},b=a+V{.002*(j-2),-.023,-.034+.004*abs(j-2)};
+   rod(a,b,.005,.004,bone);rod(b,b+V{-.004*s,.01,-.022},.004,.0002,bone);
   }
-  V elbow={sign*.157,-.036,.225},wrist={sign*.146,-.123,.174};
-  tex(6);rod({sign*.134,0,.32},elbow,.031,.024,metal,22);
-  ball(elbow,{.033,.031,.032},metal,18);
-  rod(elbow,wrist,.037,.023,metal,24);
-  for(int j=0;j<4;j++){
-   V p=elbow+(wrist-elbow)*(.21*j);
-   tex(4);rod(p,p+(wrist-elbow)*.031,.037-j*.0026,.037-j*.0026,trim,18);
-  }
-  ball(wrist,{.029,.031,.031},metal,16);
-  for(int j=0;j<4;j++){
-   V p=wrist+V{(j-1.5)*.011,-.018,0};
-   rod(p,p+V{0,-.008,-.041},.007,.003,metal);
+  if(side>0){
+   V tip=hand+V{.055,0,.285};rod(hand-Z*.193,tip,.007,.01,gold*.65);
+   tex(6);for(int j=0;j<12;j++){
+    double a=j*.113;
+    V p=tip+V{.117*sin(a),0,.104*(cos(a)-1)};
+    rod(p,p+V{.014*cos(a),0,-.014*sin(a)},.019-j*.00155,.0175-j*.00155,steel);
+   }
   }
  }
- tex(6);ball(Z*.417,{.057,.055,.075},metal,36);
- tex(4);rod(Z*.39,Z*.369,.065,.078,trim,28);
- for(int sign:{-1,1}){
-  V temple={sign*.045,0,.454};
-  for(int j=0;j<6;j++){
-   V a=temple+V{sign*.004*j,.006*j,.012*j};
-   rod(a,a+V{sign*.006,.008,.015},.016-j*.0025,.014-j*.0025,trim,12);
-  }
-  rod({0,-.062,.436},{sign*.052,-.033,.453},.008,.004,trim);
-  for(int j=0;j<7;j++){
-   double x=j*.007*sign;
-   rod({x,-.063+.002*j,.414+.001*j},{x*.72,-.052,.371},.0028,.0021,metal);
-  }
- }
- rod({0,-.065,.384},{0,-.062,.484},.004,.007,trim);
  tex(0);lighting(false);
- V ember=stun?ice:V{1,.26,.045};
- for(int sign:{-1,1}){
-  V p={.023*sign,-.059,.427};
-  ball(p,{.014,.006,.0035},ember);aura(p+V{0,-.009,0},.038,ember);
+ for(int i:{-1,1}){
+  V p={i*.024,-.084,.461};ball(p,{.005,.002,.0025},heat);aura(p,.016,heat);
  }
- V p={0,-.081,.321};ring(p,.027,.004,trim);ball(p,{.012,.011,.021},ember);aura(p+V{0,-.012,0},.079,ember);
+ V p={0,-.087,.348};ring(p,.020,.002,gold);
+ for(int i:{-1,1})rod(p,p+Z*(i*.027),.009,.0003,heat,6);aura(p,.037,heat*.62);
 }
 void sword(double pulse,double sway){
  double time=clamp((.5-pulse)*2,0.,1.),s=sin(pi*time),cut=s*s;
@@ -461,7 +565,7 @@ JNIEXPORT jboolean JNICALL Java_MazeGame_initGL(JNIEnv*,jclass){
  // Negotiate 4x multisampling; keep the original context if unsupported.
  using ChooseAA=BOOL(WINAPI*)(HDC,const int*,const FLOAT*,UINT,int*,UINT*);
  auto choose=(ChooseAA)wglGetProcAddress("wglChoosePixelFormatARB");
- int opts[]={0x2001,1,0x2010,1,0x2011,1,0x2013,0x202B,0x2014,24,0x2022,24,0x2041,1,0x2042,4,0};
+ int opts[]={0x2001,1,0x2010,1,0x2011,1,0x2013,0x202B,0x2014,24,0x2022,24,0x2041,1,0x2042,2,0};
  int pf;UINT count=0;
  if(choose&&choose(dc,opts,nullptr,1,&pf,&count)&&count){
   HWND win=CreateWindowW(c.lpszClassName,L"",WS_POPUP,0,0,2560,1440,NULL,NULL,c.hInstance,NULL);
@@ -478,12 +582,13 @@ JNIEXPORT jboolean JNICALL Java_MazeGame_initGL(JNIEnv*,jclass){
  glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glClearColor(.011,.017,.034,1);
  return true;
 }
-JNIEXPORT void JNICALL Java_MazeGame_texture(JNIEnv* e,jclass,jint id,jint w,jint h,jintArray data){
- tex(id);auto p=e->GetIntArrayElements(data,NULL);
- gluBuild2DMipmaps(GL_TEXTURE_2D,GL_RGB,w,h,0x80E1,GL_UNSIGNED_BYTE,p);
+JNIEXPORT void JNICALL Java_MazeGame_texture(JNIEnv* e,jclass,jint id,jint w,jint h,jbyteArray data){
+ tex(id);auto p=e->GetByteArrayElements(data,NULL);
+ glTexParameteri(GL_TEXTURE_2D,0x8191,GL_TRUE);
+ glTexImage2D(GL_TEXTURE_2D,0,GL_RGB,w,h,0,0x80E0,GL_UNSIGNED_BYTE,p);
  glTexParameterf(GL_TEXTURE_2D,0x84FE,8.f);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
- e->ReleaseIntArrayElements(data,p,JNI_ABORT);tex(0);
+ e->ReleaseByteArrayElements(data,p,JNI_ABORT);tex(0);
 }
 JNIEXPORT void JNICALL Java_MazeGame_layout3D(JNIEnv* e,jclass,jint n,jintArray m,jintArray a){
  for(auto &l:lists)if(l){glDeleteLists(l,1);l=0;}
@@ -496,7 +601,7 @@ JNIEXPORT void JNICALL Java_MazeGame_layout3D(JNIEnv* e,jclass,jint n,jintArray 
  for(int i:sites)lamps.push_back({center(i)+Z*.4,{.12,.79,.93}});
 }
 JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,int w,int h,jdoubleArray params){
- double f[64]={};e->GetDoubleArrayRegion(params,0,e->GetArrayLength(params),f);
+ double f[90]={};e->GetDoubleArrayRegion(params,0,e->GetArrayLength(params),f);
  camX=f[0];camY=f[1];dir=f[2];tilt=f[3];now=f[4];
  glViewport(0,0,w,h);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
  glMatrixMode(GL_PROJECTION);glLoadIdentity();double edge=.0059;
@@ -505,7 +610,7 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  V right={-sin(dir),cos(dir),0},forward={cos(dir)*cos(tilt),sin(dir)*cos(tilt),sin(tilt)},up=cross(forward,right);
  double mat[]={right.x,up.x,-forward.x,0,right.y,up.y,-forward.y,0,0,up.z,-forward.z,0,0,0,0,1};
  glLoadMatrixd(mat);sky();glClear(GL_DEPTH_BUFFER_BIT);
- glTranslated(-camX,-camY,-.254-f[5]);
+ glTranslated(-camX,-camY,-.205-f[5]);
  GLfloat haze[]={.04f,.073f,.11f,1};glFogfv(GL_FOG_COLOR,haze);glFogi(GL_FOG_MODE,GL_EXP2);glFogf(GL_FOG_DENSITY,.155);glEnable(GL_FOG);
  frame++;
  for(int i=0;i<N*N;i++)if(!mapGrid[i]){
@@ -521,6 +626,8 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  }
  for(auto l:lamps)if(l.c.x>1&&(l.p-V{camX,camY,0}).len()<6)aura(l.p,.168,fire*.72);
  for(int i=0;i<4;i++){
+  if((center(sites[i])-V{camX,camY,0}).len()>7)continue;
+  if(i<3)seals(i,f);
   shadow(center(sites[i]),.36);glPushMatrix();move(center(sites[i]));
   if(i==3){for(int k=0;k<4;k++)if(!mapGrid[sites[i]+shift(k)]){rot(k*90+90,0,0,1);break;}gateway(f[10]>0);}
   else altar(i,f[7+i]>0);
@@ -528,17 +635,17 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  }
  for(int i=0;i<f[11];i++){
   double *g=f+12+4*i;
-  if(g[2]>=2)continue;
+  if(g[2]>=2||hypot(g[0]-camX,g[1]-camY)>6.2||!visible({camX,camY,.22},{g[0],g[1],.28}))continue;
   shadow({g[0],g[1],0},.215);glPushMatrix();glTranslated(g[0],g[1],.012*sin(now*2.9+i));rot(90+atan2(camY-g[1],camX-g[0])*180/pi,0,0,1);
-  guard(g[3]>0);glPopMatrix();
+  glScaled(.79,.81,.85);warden(g[3]>0);glPopMatrix();
  }
- if(f[34]>0){
-  gen.seed(15);double t=.32-f[34];V p={f[32],f[33],.31};
-  aura(p,.22,fire*f[34]*3);
+ if(f[78]>0){
+  gen.seed(15);double t=.32-f[78];V p={f[76],f[77],.31};
+  aura(p,.22,fire*f[78]*3);
   for(int i=0;i<26;i++){V d={rnd()-.5,rnd()-.5,rnd()-.27};V q=p+d*t-Z*(t*t*1.61);rod(q,q+d*.035,.003,.0002,i%3?fire:ice,4);}
  }
  glDisable(GL_FOG);glClear(GL_DEPTH_BUFFER_BIT);sword(f[6],f[5]*2.8);
- auto out=e->GetIntArrayElements(pixels,NULL);
- glReadPixels(0,0,w,h,0x80E1,GL_UNSIGNED_BYTE,out);e->ReleaseIntArrayElements(pixels,out,0);
+ auto out=e->GetPrimitiveArrayCritical(pixels,NULL);
+ glReadPixels(0,0,w,h,0x80E1,GL_UNSIGNED_BYTE,out);e->ReleasePrimitiveArrayCritical(pixels,out,0);
 }
 }

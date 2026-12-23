@@ -1,5 +1,14 @@
 # 版本记录
 
+### [4.0 · 三庭遗迹](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v4.0)
+
+加入三座庭院、六道机关、地图和守卫战斗。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v4.0/RuneEchoes-4.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v4.0)
+
+SHA-256  
+`ee58b5ffe74e6f43d079b4169c9577093c740590e5e3cff2bfad54559bc59ad8`
+
 ### [3.0 · 三维回廊](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v3.0)
 
 引入原生三维渲染、剑击动作与可调整大小的窗口。
