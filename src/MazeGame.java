@@ -29,7 +29,7 @@ public class MazeGame extends JPanel {
     Robot robot;
     Cursor hidden;
     javax.swing.Timer timer;
-    long previous;
+    long previous,lastMenuFrame;
     int cell(){return (int)y*n+(int)x;}
     double cx(int c){return c%n+.5;}
     double cy(int c){return c/n+.5;}
@@ -152,29 +152,29 @@ public class MazeGame extends JPanel {
     void activate(int r,int i){
         if(open[r])return;
         if(r==0){
-            if(i!=order[Integer.bitCount(masks[0])]){masks[0]=0;say("星序中断，重新点亮");return;}
+            if(i!=order[Integer.bitCount(masks[0])]){masks[0]=0;say("星序中断");return;}
             masks[0]|=1<<i;
         }else if(r==1)masks[1]^=1<<i;
         else masks[2]^=15^(1<<((i+2)%4));
         sound(6+i);
-        if(r==1?total()==sum:masks[r]==15){open[r]=true;sound(4);say("封印解除，返回中央祭坛");}
+        if(r==1?total()==sum:masks[r]==15){open[r]=true;sound(4);say("祭坛已开启");}
     }
     void hallHud(Graphics2D g,int r){
         int near=closePad(r);
         String task=switch(r){
             case 0->"按顺序点亮   "+(order[0]+1)+" → "+(order[1]+1)+" → "+(order[2]+1)+" → "+(order[3]+1);
-            case 1->"选择石台凑出 "+sum+"    当前总重 "+total();
-            default->"点亮四台，每次翻转本台与相邻两台";
+            case 1->"重量   "+total()+" / "+sum;
+            default->"全亮   ·   同时翻转相邻石台";
         };
-        box(g,372,115,536,92,DARK,GOLD);
+        g.setPaint(new GradientPaint(640,150,DARK,985,150,new Color(0,true),true));g.fillRect(295,115,690,88);
         label(g,HALL[r]+"    ·    "+task,640,146,18,WHITE);
         for(int j=0;j<4;j++){
             boolean on=(masks[r]>>j&1)>0;
             int a=408+j*118;
-            box(g,a,159,108,35,on?new Color(0x19645e):DARK,j==near?GOLD:on?ICE:DIM);
+            star(g,a+8,178,7,on?ICE:DIM);
             label(g,new String[]{"西北","东北","东南","西南"}[j]+"  "+(r==1?weights[j]:j+1),a+54,183,16,j==near?GOLD:WHITE);
         }
-        label(g,"靠近四角石台按 F    ·    R 重置",640,235,17,WHITE);
+        
     }
     int guideCell=-1,guideGoal=-1,waypoint;
     int nextStep(int goal){
@@ -272,7 +272,7 @@ public class MazeGame extends JPanel {
         if(i==3){if(count==3){change(Mode.WIN);sound(5);}return;}
         seen[sites[i]]=true;
         if(done[i])return;
-        if(!open[i]){lesson=-1;say("先解开四角石台的封印");return;}
+        if(!open[i]){lesson=-1;say("四角未解封");return;}
         lesson=-1;active=i;if(i==1)replay(.35,false);
         change(Mode.PUZZLE);
     }
@@ -282,7 +282,7 @@ public class MazeGame extends JPanel {
     void say(String s){message=s;notice=2.6;}
     void solve(){
         if(done[active])return;
-        done[active]=true;count++;sound(4);say("机关解开！获得符文");change(Mode.PLAY);
+        done[active]=true;count++;sound(4);say("获得符文");change(Mode.PLAY);
     }
     void pick(int i){
         if(active==0){flip(i);sound(0);if(lit())solve();}
@@ -307,7 +307,7 @@ public class MazeGame extends JPanel {
             else if(r<1.8||(r<=6&&((int)a==(int)x||(int)b==(int)y)&&clear(a,b,x,y)))chase=4;
             if(r<.7&&inv<=0&&cool<=0&&!safe(cell())&&clear(a,b,x,y)){
                 sound(3);hp--;inv=1;cool=1.2;hurt=.4;
-                if(hp==0){respawn();say("你被守卫拖回了入口");return;}
+                if(hp==0){respawn();say("回到入口");return;}
             }
             double dx=cx(to)-a,dy=cy(to)-b,len=hypot(dx,dy),v=dt*(chase>0?.91:.53);
             if(len>v){a+=dx*v/len;b+=dy*v/len;return;}
@@ -399,16 +399,13 @@ public class MazeGame extends JPanel {
     }
     static int mix(int a,int b,int t){return shade(a,256-t)+shade(b,t);}
     static class Art {
-        BufferedImage menu=scale(asset("title"),2560,1440),frame=asset("panel");
-        BufferedImage[] gems=new BufferedImage[4],preview=new BufferedImage[3];
+        BufferedImage menu=scale(asset("Tide"),2560,1440);
+        BufferedImage[] gems=new BufferedImage[4];
         Art(){
             BufferedImage atlas=asset("icons");
             int w=atlas.getWidth()/2,h=atlas.getHeight()/2;
             for(int i=0;i<4;i++)gems[i]=scale(atlas.getSubimage(i%2*w,i/2*h,w,h),256,256);
-            for(int i=0;i<3;i++){
-                BufferedImage raw=asset(new String[]{"altar","portal","guard"}[i]);
-                preview[i]=scale(raw,384,384);
-            }
+
         }
     }
     static Art art;
@@ -496,8 +493,8 @@ public class MazeGame extends JPanel {
     ArrayList<Button> buttons=new ArrayList<>();
     void button(Graphics2D g,int x,int y,int w,String title,Runnable action){
         boolean hot=over(x,y,w,54);
-        box(g,x,y,w,54,hot?new Color(0x174151):new Color(0x0b1e2b),hot?ICE:new Color(0x967a51));
-        g.setColor(hot?ICE:GOLD);diamond(g,x+18,y+27,5,hot);diamond(g,x+w-18,y+27,5,hot);
+        if(hot)thread(g,x+w/2,y+48,w/2);
+        if(hot)star(g,x+16,y+27,7,GOLD);
         label(g,title,x+w/2,y+34,19,hot?ICE:WHITE);
         buttons.add(new Button(new Rectangle(x,y,w,54),action));
     }
@@ -526,61 +523,100 @@ public class MazeGame extends JPanel {
         g.drawImage(art.gems[id],x-size/2,y-size/2,size,size,null);
         g.setComposite(AlphaComposite.SrcOver);
     }
+    static final String DISPLAY=new Font("SimSun",0,26).canDisplay('廊')?"SimSun":FONT;
+    static final Color PEARL=new Color(0xf7eed8),MIST=new Color(0xc5d1d6);
+    int submenu,focus;
+    double time(){return System.nanoTime()*1e-9;}
+    void print(Graphics2D g,String s,int x,int y,int size,Paint c){
+        g.setFont(new Font(DISPLAY,Font.PLAIN,size));
+        g.setPaint(c);g.drawString(s,x-g.getFontMetrics().stringWidth(s)/2,y);
+    }
+    void star(Graphics2D g,int x,int y,int r,Color c){
+        g.setColor(c);int d=max(1,r/5);
+        poly(g,true,x,y-r,x+d,y-d,x+r*2/3,y,x+d,y+d,x,y+r,x-d,y+d,x-r*2/3,y,x-d,y-d);
+    }
+    void thread(Graphics2D g,int x,int y,int w){
+        g.setPaint(new GradientPaint(x,y,GOLD,x+w,y,new Color(225,191,141,0),true));
+        g.fillRect(x-w,y,w*2,1);
+    }
+    void crest(Graphics2D p,int x,int y,double size){
+        Graphics2D g=(Graphics2D)p.create();g.translate(x,y);g.scale(size,size);
+        g.setColor(new Color(222,196,148,150));g.drawOval(-22,-22,44,44);
+        g.drawArc(-28,-28,56,56,195,150);g.drawArc(-28,-28,56,56,15,150);
+        g.drawLine(0,-38,0,38);g.drawLine(-41,0,41,0);
+        star(g,0,-29,5,GOLD);star(g,0,29,5,GOLD);star(g,0,0,17,PEARL);
+        g.rotate(time()*.12);star(g,22,0,6,ICE);star(g,-22,0,4,GOLD);g.dispose();
+    }
+    void flashText(Graphics2D p,String s,int y,float alpha){
+        if(s.isEmpty()||alpha<=0)return;
+        Graphics2D g=(Graphics2D)p.create();
+        g.setComposite(AlphaComposite.SrcOver.derive(min(1,alpha)));
+        int w=max(130,s.length()*11+48);
+        g.setPaint(new GradientPaint(640,y,new Color(0,9,16,199),640+w,y,new Color(0,9,16,0),true));
+        g.fillRect(640-w,y-28,2*w,41);
+        label(g,s,641,y+1,18,Color.BLACK);label(g,s,640,y,18,PEARL);g.dispose();
+    }
+    void row(Graphics2D g,int x,int y,String text,Runnable action){
+        int i=buttons.size();
+        if(i==focus){
+            g.setPaint(new GradientPaint(x,y,new Color(104,179,191,47),x+140,y,new Color(63,112,121,0),true));
+            g.fillRect(x-140,y-22,280,44);
+            thread(g,x,y+21,135);star(g,x-104,y,8,GOLD);star(g,x+104,y,8,GOLD);
+        }
+        print(g,text,x,y+8,23,i==focus?PEARL:MIST);
+        buttons.add(new Button(new Rectangle(x-138,y-23,276,46),action));
+    }
+    void sub(int i){submenu=i;focus=0;buttons.clear();repaint();}
     void title(Graphics2D g){
-        g.setPaint(new GradientPaint(580,0,new Color(0,6,19,0),970,0,new Color(0,7,17,216)));
-        g.fillRect(0,0,1280,720);
-        label(g,"深廊：符文回响",976,126,52,WHITE);
-        label(g,"R U N E    E C H O E S",976,170,20,GOLD);
-        button(g,772,188,408,"新章    沉钟井     /     水下回廊",this::startWell);
-        for(int i=0;i<3;i++){
-            int j=i;
-            button(g,772,260+i*68,408,"三庭遗迹    ·    "+LEVEL[i]+"    "+SIZE[i]+" × "+SIZE[i],()->begin(j,demo?DEMO:System.currentTimeMillis()));
+        double t=time();
+        for(int j=0;j<54;j++){
+            int x=(int)(670+590*abs(sin(j*891.17)) + 9*sin(t*.35+j));
+            int y=620-(int)((t*(3+j%7)+j*123.66)%520);
+            star(g,x,y,j%8==0?4:2,new Color(255,230,173,(int)(85+78*sin(t+j*23))));
         }
-        box(g,850,478,18,18,demo?ICE:DARK,GOLD);
-        label(g,"三庭固定种子   20261222",993,494,17,over(832,465,292,48)?ICE:DIM);
-        buttons.add(new Button(new Rectangle(832,465,292,48),()->demo=!demo));
-        button(g,772,544,195,"三庭教程",this::help);
-        button(g,985,544,195,full?"窗口化  F11":"全屏  F11",this::fullscreen);
-        label(g,"F 交互   ·   左键挥剑   ·   M 地图   ·   Esc 暂停",976,655,17,WHITE);
+        int x=284;
+        crest(g,x,117,1);
+        Paint ink=new GradientPaint(0,166,new Color(0xfff9e7),0,247,new Color(0xd5b57b));
+        print(g,"深",x-59,246,94,ink);print(g,"廊",x+59,246,94,ink);
+        thread(g,x,288,155);
+        g.setColor(new Color(3,14,25));g.fillRect(x-74,269,148,38);
+        print(g,"符 文 回 响",x,296,23,PEARL);
+        if(submenu==1){
+            for(int i=0;i<3;i++){int j=i;row(g,x,369+i*51,LEVEL[i],()->begin(j,demo?DEMO:System.currentTimeMillis()));}
+            row(g,x,522,demo?"固定种子":"随机种子",()->demo=!demo);
+            row(g,x,573,"返回",()->sub(0));
+        }else if(submenu==2){
+            row(g,x,374,full?"切换窗口":"切换全屏",this::fullscreen);
+            row(g,x,430,bob?"步伐起伏  开":"步伐起伏  关",()->bob=!bob);
+            row(g,x,486,"操作",this::help);
+            row(g,x,542,"返回",()->sub(0));
+        }else{
+            row(g,x,380,"沉 钟 井",this::startWell);
+            row(g,x,437,"三庭遗迹",()->sub(1));
+            row(g,x,494,"设置",()->sub(2));
+            row(g,x,551,"退出",()->{
+                Window w=SwingUtilities.getWindowAncestor(this);
+                if(w!=null)w.dispatchEvent(new WindowEvent(w,WindowEvent.WINDOW_CLOSING));
+            });
+        }
     }
-    int page,lesson=-1;
     Mode back;
-    void help(){page=0;back=mode;change(Mode.GUIDE);}
+    void help(){back=mode;change(Mode.GUIDE);}
     void guide(Graphics2D g){
-        g.setColor(new Color(0,5,14,160));g.fillRect(0,0,1280,720);
-        g.drawImage(art.frame,200,63,880,594,null);
-        String[] headings={"走进星空下的迷宫","跟着罗盘找祭坛","三庭六谜","面对守卫","穿过传送门"};
-        String[][] lines={
-            {"按 W 前进，S 后退，A 和 D 左右移动。","短按 Shift 加速，长按后持续冲刺至停步。","移动鼠标环视，上移鼠标仰望银河。","B 切换步伐起伏，F11 全屏，Esc 暂停。"},
-            {"罗盘朝上时，目标就在前方。","箭头指向下一个路口，按 M 查看方位。","按 M 查看走过的路，再按可隐藏或恢复。","先到四角按 F 操作石台，再回中央解谜。"},
-            {"石板  ·  点击翻转十字范围，点亮全部九块。","回响  ·  等闪光结束，按记忆依次点击。","导管  ·  旋转管道，把左上接到右下。","也可切换织纹、一笔画或滑石，任选其一。"},
-            {"对准近处的守卫，按鼠标左键挥剑。","首次命中使其眩晕，半秒后再击中可驱散。","起点和祭坛格能回满生命。","失去三颗心会回到起点，符文仍在。"},
-            {"三枚符文集齐后，罗盘会指向出口。","按 M 放大地图，寻找金色标记。","靠近开启的星门，面向它按 F 离开。","没有时间限制，别忘了偶尔抬头看星空。"}
-        };
-        if(well!=null && back!=Mode.MENU){
-            headings=new String[]{"寻路与环视","唤醒铜钟","双池水线","勘测遗迹","穿过星门"};
-            lines[1]=new String[]{"鼠标左键挥剑，释放回响。","铜片会依次亮起，指示绕行方向。","听到钟声，分水轮便能工作。","静音时也能从左上角查看状态。"};
-            lines[2]=new String[]{"靠近轮盘按 F 调水。","两池水位反向变化，带动浮桥升降。","在固定平台上等待桥面齐平。","不需要跳跃，也没有倒计时。"};
-            lines[3]=new String[]{"按 M 查看已走区域，再按关闭。","上下两层有重叠，注意抬头和回看。","H 逐步显示更具体的提示。","重复操作轮盘可以恢复原来的水位。"};
-            lines[4]=new String[]{"从不同高度观察北方的星门。","你走过的桥也可以成为配重。","渡槽尽头，走入星门即可离开。","沉钟井没有追击战，尽情探索。"};
+        g.setColor(new Color(0,8,16,215));g.fillRect(0,0,1280,720);
+        crest(g,640,100,.77);print(g,"操 作",640,181,36,PEARL);
+        String[] k={"W A S D","Shift","鼠标左键","F","M","H","R","B","F11","Esc"};
+        String[] v={"移动","冲刺","挥剑 · 回响","交互","地图","沉钟井提示","三庭重置","步伐起伏","全屏","暂停"};
+        for(int i=0;i<k.length;i++){
+            int a=i<5?478:794,b=264+i%5*60;
+            label(g,k[i],a-64,b,17,GOLD);label(g,v[i],a+56,b,17,WHITE);
         }
-        label(g,"新手教程     /     0"+(page+1)+"     ·     05",640,139,18,GOLD);
-        label(g,headings[page],640,201,35,WHITE);
-        if(page==0)g.drawImage(art.menu,284,260,548,498,90,120,1460,1355,null);
-        else if(page==2)for(int i=1;i<=3;i++)gem(g,i,412,235+70*i,77,true);
-        else g.drawImage(art.preview[page==1?0:page==3?2:1],284,247,264,264,null);
-        for(int i=0;i<4;i++)label(g,lines[page][i],779,295+58*i,18,i==3?ICE:WHITE);
-        button(g,294,552,188,"返回",()->change(back));
-        if(page>0)button(g,546,552,188,"上一页",()->page--);
-        button(g,798,552,188,page==4?"完成":"下一页",()->{if(page==4)change(back);else page++;});
+        thread(g,640,551,323);row(g,640,605,"返回",()->change(back));
     }
+    int lesson=-1;
     void lesson(Graphics2D g){
-        String[] tasks={"按 W 向前走，或用 A、S、D 移动","向上移动鼠标，抬头寻找月亮和银河","按 M 打开大地图，查看走过的通道","点击左键释放脉冲，收起地图","跟随罗盘进庭院，到四角石台旁按 F"};
-        int y=mapMode==1?617:509;
-        if(facing()>=0||notice>0)return;
-        box(g,382,y,516,80,new Color(1,12,24,210),GOLD);
-        label(g,"新手引导   "+(lesson+1)+" / 5       ·       Tab 跳过",640,y+26,15,GOLD);
-        label(g,tasks[lesson],640,y+59,20,WHITE);
+        if(lesson==4&&elapsed>14)return;
+        if(notice<=0&&facing()<0)flashText(g,new String[]{"WASD   移动","向上看","M   地图","左键   挥剑","跟随罗盘"}[lesson],657,1);
     }
     void advance(int step){
         if(lesson==step){
@@ -590,22 +626,26 @@ public class MazeGame extends JPanel {
         }
     }
     void overlay(Graphics2D g){
-        g.setColor(new Color(0,5,12,153));g.fillRect(0,0,1280,720);
-        g.drawImage(art.frame,260,60,760,600,null);
-        if(mode==Mode.PUZZLE){panel(g);return;}
-        boolean win=mode==Mode.WIN;
-        gem(g,1,640,137,72,true);
-        label(g,win?(well!=null?"沉钟再鸣，星门已至":"你已带着三枚符文离开深廊"):"游戏暂停",640,223,36,WHITE);
-        label(g,well!=null?"沉钟井    ·    用时 "+(int)elapsed/60+" 分 "+(int)elapsed%60+" 秒":LEVEL[level]+"    ·    用时 "+(int)elapsed/60+" 分 "+(int)elapsed%60+" 秒    ·    种子 "+seed,640,271,18,GOLD);
-        if(!win){
-            button(g,470,307,340,"继续游戏",()->change(Mode.PLAY));
-            button(g,286,307,163,"新手教程",this::help);
-            button(g,831,307,163,full?"窗口  F11":"全屏  F11",this::fullscreen);
+        if(mode==Mode.PUZZLE){
+            g.setColor(new Color(0,9,18,225));g.fillRect(0,0,1280,720);panel(g);return;
         }
-        if(well!=null)button(g,470,382,340,"重新探索沉钟井",this::startWell);
-        else button(g,470,382,340,win?"同种子重玩":"同种子重新开始",()->begin(level,seed));
-        if(well==null)button(g,470,457,340,win?"新种子重玩":"新种子重新开始",()->begin(level,System.currentTimeMillis()));
-        button(g,470,532,340,"返回主菜单",()->change(Mode.MENU));
+        g.setPaint(new GradientPaint(0,0,new Color(0,7,15,244),1160,0,new Color(0,9,17,64)));
+        g.fillRect(0,0,1280,720);
+        int x=282;
+        boolean win=mode==Mode.WIN;
+        crest(g,x,125,.9);print(g,win?"星门彼岸":"暂 停",x,229,45,PEARL);
+        label(g,(well==null?"三庭遗迹":"沉钟井")+"     "+String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),x,275,16,GOLD);
+        int y=355;
+        if(!win){
+            if(well!=null)label(g,"H   提示",x,652,16,MIST);
+            row(g,x,y,"继续",()->change(Mode.PLAY));
+            row(g,x,y+=52,"操作",this::help);
+            row(g,x,y+=52,full?"窗口":"全屏",this::fullscreen);
+            y+=52;
+        }
+        row(g,x,y,"重新开始",()->{if(well!=null)startWell();else begin(level,seed);});
+        if(well==null)row(g,x,y+=52,"新迷宫",()->begin(level,System.currentTimeMillis()));
+        row(g,x,y+52,"主菜单",()->{submenu=0;change(Mode.MENU);});
     }
     void resetPuzzle(){
         if(active==0)tiles=initialTiles.clone();
@@ -673,7 +713,7 @@ public class MazeGame extends JPanel {
     }
     void otherPanel(Graphics2D g){
         label(g,new String[]{"数字织纹","一笔星河","冰湖滑石"}[active],640,125,32,GOLD);
-        label(g,new String[]{"数字表示连续亮格的段长。不同段间至少空一格，青色表示符合。","从左上沿相邻格走遍全部格子，最后到右下。点击旧格可退回。","点击同行或同列滑向该方向，撞墙才停。让宝石停在金环中。"}[active],640,170,18,WHITE);
+        label(g,new String[]{"按数字点亮连续格，段间留空","一笔走遍，止于右下","滑至金环，遇墙停下"}[active],640,170,18,WHITE);
         int x0=490,y0=234,w=60;
         if(active==0)for(int i=0;i<5;i++){
             label(g,runs(pattern,i,true),449,y0+37+i*w,17,matches(i,true)?ICE:GOLD);
@@ -701,12 +741,12 @@ public class MazeGame extends JPanel {
         button(g,773,576,170,"返回",()->change(Mode.PLAY));
     }
     void panel(Graphics2D g){
-        button(g,786,93,164,alternate[active]?"原机关":"另一种解法",()->{
+        button(g,786,93,164,"换题",()->{
             alternate[active]=!alternate[active];if(active==1&&!alternate[active])replay(.35,false);
         });
         if(alternate[active]){otherPanel(g);return;}
         label(g,NAME[active],640,125,34,GOLD);
-        label(g,new String[]{"点击石板翻转自身和上下左右邻板，点亮全部九块。","观察四次闪光，再依次点击对应的符文柱。","点击导管顺时针旋转，让左上角的光流入右下角。"}[active],640,167,19,WHITE);
+        label(g,new String[]{"十字翻转，点亮全部","复现闪光顺序","旋转导管，连通两端"}[active],640,167,19,WHITE);
         int flow=flow();
         for(int i=0;i<(active==1?4:active==0?9:16);i++){
             int k=i,w=active==0?112:active==1?144:88,cols=active==0?3:4;
@@ -728,7 +768,7 @@ public class MazeGame extends JPanel {
         }
         if(active==1){
             for(int i=0;i<4;i++){g.setColor(i<echoIndex?ICE:GOLD);diamond(g,580+40*i,464,8,i<echoIndex);}
-            label(g,echo<0&&echoError?"序列错误，重新观察":echo<2.68?"请观察…":"请按顺序点击",640,524,21,ICE);
+            label(g,echo<0&&echoError?"重试":echo<2.68?"观察":"重现",640,524,21,ICE);
             button(g,550,576,180,"重播序列",()->replay(.35,true));
         }
         button(g,337,576,170,"重置",this::resetPuzzle);
@@ -736,9 +776,9 @@ public class MazeGame extends JPanel {
     }
     boolean echoError;
     void map(Graphics2D g){
-        int size=mapMode==0?160:560,u=mapMode==0?1168:640,v=mapMode==0?108:360;
+        int size=mapMode==0?122:530,u=mapMode==0?1188:640,v=mapMode==0?90:360;
         int s=(int)(size*.71/n),left=u-n*s/2,top=v-n*s/2;
-        g.setColor(new Color(1,11,19,221));g.fillOval(u-size/2,v-size/2,size,size);
+        g.setColor(new Color(1,11,19,166));g.fillOval(u-size/2,v-size/2,size,size);
         g.setColor(GOLD);g.drawOval(u-size/2,v-size/2,size,size);
         g.setColor(DIM);
         for(int i=0;i<n*n;i++)if(seen[i])g.fillRect(left+i%n*s,top+i/n*s,s,s);
@@ -754,29 +794,24 @@ public class MazeGame extends JPanel {
         a.setColor(ICE);poly(a,true,9,0,-6,-6,-3,0,-6,6);a.setColor(Color.BLACK);poly(a,false,9,0,-6,-6,-3,0,-6,6);a.dispose();
     }
     void hud(Graphics2D g){
-        g.setColor(WHITE);g.drawLine(633,360,647,360);g.drawLine(640,353,640,367);
-        box(g,22,22,245,65,new Color(4,14,24,191),new Color(0x846e4b));
-        label(g,"符文  "+count+" / 3     ·     "+LEVEL[level],144,49,19,GOLD);label(g,"种子  "+seed,144,74,15,DIM);
+        g.setColor(WHITE);g.fillOval(638,358,4,4);
         for(int i=0;i<3;i++){
-            int a=51+i*47;
-            if(inv>0)glow(g,a,616,30,GOLD);
-            gem(g,0,a,616,51,i<hp);
-            gem(g,i+1,a,669,49,done[i]);
+            int x=52+i*34;
+            star(g,x,664,13,i<hp?new Color(0xffb6a3):new Color(110,111,121));
+            g.setColor(done[i]?ICE:GOLD);diamond(g,x,631,6,done[i]);
         }
         int t=target(),c=nextStep(sites[t]);
         Graphics2D a=(Graphics2D)g.create();a.translate(640,49);a.rotate(atan2(cy(c)-y,cx(c)-x)-yaw);
-        a.setColor(DARK);a.fillOval(-26,-26,52,52);a.setColor(GOLD);a.drawOval(-26,-26,52,52);
-        a.setColor(ICE);poly(a,true,0,-20,11,13,0,7,-11,13);a.dispose();
-        label(g,NAME[t],641,101,16,Color.BLACK);label(g,NAME[t],640,100,16,WHITE);
+        a.setColor(new Color(0,7,15,110));a.fillOval(-19,-19,38,38);
+        a.setColor(PEARL);poly(a,true,0,-14,7,9,0,5,-7,9);a.dispose();
         int i=facing();
-        String msg=i<0?"":i==3?(count==3?"[F] 进入传送门":"还需 "+(3-count)+" 枚符文"):done[i]?"已解封":"[F] 启动符文机关";
+        String msg=i<0?"":i==3?(count==3?"F   离开":"还需 "+(3-count)+" 枚符文"):done[i]?"已解封":"F   解封";
         int r=room(cell());if(r>=0&&!open[r]){
             hallHud(g,r);int p=closePad(r);
-            msg=p<0?"前往四角石台":"[F] 操作石台  "+(p+1);
+            msg=p<0?"":"F   石台  "+(p+1);
         }
         if(notice>0)msg=message;
-        if(!msg.isEmpty()){box(g,465,612,350,54,DARK,GOLD);label(g,msg,640,647,21,ICE);}
-        if(locked)label(g,"持续冲刺",92,124,17,GOLD);if(mapMode!=2)map(g);
+        if(mapMode!=1)flashText(g,msg,657,notice>0?(float)notice*3:1);if(mapMode!=2)map(g);
     }
     protected void paintComponent(Graphics raw){
         Graphics2D g=(Graphics2D)raw.create();
@@ -833,7 +868,7 @@ public class MazeGame extends JPanel {
         });
     }
     void change(Mode next){
-        mode=next;locked=false;held=burst=0;keys.clear();buttons.clear();
+        focus=0;mode=next;locked=false;held=burst=0;keys.clear();buttons.clear();
         if(test)return;
         boolean play=mode==Mode.PLAY;
         setCursor(play&&robot!=null?hidden:Cursor.getDefaultCursor());
@@ -849,6 +884,7 @@ public class MazeGame extends JPanel {
     }
     void moveMouse(MouseEvent e){
         double scale=uiScale();mx=(int)((e.getX()-getWidth()*.5)/scale+640);my=(int)((e.getY()-getHeight()*.5)/scale+360);
+        if(mode!=Mode.PUZZLE)for(int j=0;j<buttons.size();j++)if(buttons.get(j).area.contains(mx,my))focus=j;
         if(mode!=Mode.PLAY){repaint();return;}
         if(switching||System.nanoTime()<settling){if(e.getX()!=getWidth()/2||e.getY()!=getHeight()/2)center();return;}
         int dx=e.getX()-lastX,dy=e.getY()-lastY;
@@ -862,7 +898,14 @@ public class MazeGame extends JPanel {
         if(!keys.add(k))return;
 
         if(k==VK_F11){fullscreen();keys.add(k);return;}
+        if(mode!=Mode.PLAY&&mode!=Mode.PUZZLE&&!buttons.isEmpty()){
+            if(k==VK_UP||k==VK_DOWN){focus=Math.floorMod(focus+(k==VK_UP?-1:1),buttons.size());repaint();return;}
+            if(k==VK_ENTER){buttons.get(focus%buttons.size()).action.run();repaint();return;}
+        }
+        if(mode==Mode.PAUSE&&well!=null&&k==VK_H){change(Mode.PLAY);well.hint++;well.hintTime=7;return;}
         if(k==VK_ESCAPE){
+
+            if(mode==Mode.MENU&&submenu!=0){sub(0);return;}
             if(mode==Mode.GUIDE){change(back);keys.add(k);return;}
             if(mode==Mode.PLAY)change(Mode.PAUSE);
             else if(mode==Mode.PAUSE||mode==Mode.PUZZLE)change(Mode.PLAY);
@@ -912,7 +955,7 @@ public class MazeGame extends JPanel {
         });
         previous=System.nanoTime();
         timer=new javax.swing.Timer(16,e->{
-            long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));previous=now;if(mode==Mode.PLAY&&!pending||mode==Mode.PUZZLE&&active==1&&!alternate[1])repaint();
+            long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));if((mode==Mode.MENU||mode==Mode.PAUSE||mode==Mode.WIN||mode==Mode.GUIDE)&&now-lastMenuFrame>33000000){lastMenuFrame=now;repaint();}previous=now;if(mode==Mode.PLAY&&!pending||mode==Mode.PUZZLE&&active==1&&!alternate[1])repaint();
         });
     }
     public static void main(String[] args){
@@ -933,6 +976,7 @@ public class MazeGame extends JPanel {
         });
     }
 }
+
 
 
 

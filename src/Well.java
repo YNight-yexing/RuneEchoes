@@ -42,19 +42,19 @@ final class Well {
     void strike(){
         if(age<1.8)return;
         note=0;age=0; ringTime=g.y>8?1.45:.46;
-        if(g.y>8&&!awake)g.say("铜片依次震动，听听钟声从何处传来");
+        
     }
     void use(){
-        if(wheel()==0){g.say("靠近青铜分水轮再按 F");return;}
+        if(wheel()==0)return;
         if(wheel()==3){
             if(turn!=(sideways?1:0))return;
             sideways=!sideways;hint=0;hintTime=0;g.sound(3);
-            g.say("铜轨转动   ·   留意桥的两端");return;
+            g.say("转桥启动");return;
         }
-        if(!awake){g.say("轮轴被锁住了，试着用剑唤醒南岸的钟");return;}
+        if(!awake){g.say("左键   唤钟");return;}
         if(moving())return;
         reversed=!reversed;g.sound(3);hint=0;hintTime=0;
-        g.say(reversed?"水向西流   ·   东岸水线下降":"水向东流   ·   西岸水线下降");
+        g.say(reversed?"西池涨潮":"东池涨潮");
     }
     static final double[][] posts={
         {2,8,0,.15},{8.83,8,0,.15},{5.16,3.03,.34,.15},{1.12,2.36,.34,.15},
@@ -85,7 +85,7 @@ final class Well {
         turn=sideways?min(1,turn+dt/2.4):max(0,turn-dt/2.4);
         if(ringTime>0&&age+ringTime>1&&note<3&&age>.45*note)g.sound(6+note++);
         if(ringTime>0&&(ringTime-=dt)<=0){
-            if(age>1){awake=true;g.sound(10);}
+            if(age>1){if(!awake)g.say("钟鸣");awake=true;g.sound(10);}
             else g.sound(deck<6?6:8);
         }
         if(moving()){
@@ -116,35 +116,47 @@ final class Well {
         return s[min(2,hint-1)];
     }
     void hud(Graphics2D p){
-        var gold=MazeGame.GOLD;var ice=MazeGame.ICE;var dark=MazeGame.DARK;
-        g.box(p,24,24,258,74,dark,new Color(0x89693e));
-        g.label(p,"沉 钟 井    /    "+(deck==12?"望井台":deck==5||deck>=13?"转桥庭":deck<=1?"南岸":deck<=4?"井底":deck<=8?"西廊":deck==9?"井心":"渡槽"),153,54,20,gold);
-        g.label(p,moving()?"水位变化中":!awake?"铜钟沉寂":reversed?"西池高   ·   东池低":"东池高   ·   西池低",153,82,16,ice);
-        g.label(p,"H  提示     M  勘测图     Esc  暂停",1112,49,16,MazeGame.WHITE);
-        double north=-PI/2-g.yaw;
-        g.box(p,606,20,68,63,dark,gold);
-        g.label(p,"北",640,41,15,gold);
-        p.setColor(ice);
-        int dx=(int)(16*sin(north)),dy=(int)(-16*cos(north));
-        p.fillPolygon(new int[]{640+dx,640-dx/2-dy/2,640,640-dx/2+dy/2},new int[]{60+dy,60-dy/2+dx/2,60,60-dy/2-dx/2},4);
-        p.setColor(MazeGame.WHITE);p.drawOval(637,357,6,6);
-        String msg=hintTime>0?clue():g.notice>0?g.message:wheel()==3?"F    旋转石桥":wheel()>0?"F    转动分水轮":deck==5?"铜轨指向四岸    ·    寻找北岸的转轮":deck==0||deck==12?"WASD  移动    ·    左键  释放回响    ·    寻找通往星门的路":deck==1&&!reversed?"观察铜钟后的分水轮与东岸水线":moving()?"浮桥升降中，请在岸上等候":"";
-        if(!msg.isEmpty()){int w=max(300,msg.length()*19+52);g.box(p,640-w/2,621,w,52,dark,gold);g.label(p,msg,640,654,19,ice);}
-        if(g.mapMode!=0){
-            g.box(p,426,104,428,490,dark,gold);
-            g.label(p,"北   /   已勘测的遗迹",640,139,19,gold);
-            for(int i=0;i<decks.length;i++)if(visited[i]){
-                Deck d=decks[i];
-                if(d.type==3&&(turn!=0||sideways)||d.type==4&&(turn!=1||!sideways))continue;
-                p.setColor(d.type==1&&water<1||d.type==2&&water>0?new Color(0x24516a):i==deck?ice:i<6||i>=12?MazeGame.DIM:gold);
-                p.fillRect(497+(int)(d.l*24),156+(int)(d.t*24),(int)round((d.r-d.l)*24),(int)round((d.b-d.t)*24));
-            }
-            int x=497+(int)(24*g.x),y=156+(int)(24*g.y);
-            p.setColor(Color.RED);p.fillOval(x-5,y-5,10,10);p.drawLine(x,y,x+(int)(16*cos(g.yaw)),y+(int)(16*sin(g.yaw)));
-            g.label(p,"灰蓝  下层     金  上层     青  所在区",640,560,17,gold);
+        if(g.mapMode!=0){survey(p);return;}
+        p.setColor(new Color(0,0,0,125));p.fillOval(637,357,6,6);
+        p.setColor(MazeGame.PEARL);p.fillOval(638,358,4,4);
+        if(g.elapsed<4){
+            Graphics2D t=(Graphics2D)p.create();
+            t.setComposite(AlphaComposite.SrcOver.derive((float)min(1,4-g.elapsed)));
+            g.print(t,"沉 钟 井",640,111,30,MazeGame.PEARL);
+            g.thread(t,640,131,104);g.star(t,640,131,7,MazeGame.GOLD);t.dispose();
         }
+        if(hintTime>0)g.flashText(p,clue(),650,(float)hintTime*3);
+        else if(g.notice>0)g.flashText(p,g.message,650,(float)g.notice*3);
+        else if(wheel()!=0&&!moving()&&turn==(sideways?1:0))
+            g.flashText(p,wheel()==3?"F   转桥":"F   调水",650,1);
+        else if(!awake&&g.elapsed>4&&g.elapsed<9)g.flashText(p,"左键   回响",650,(float)(9-g.elapsed));
+    }
+    void survey(Graphics2D p){
+        p.setColor(new Color(1,10,19,221));p.fillRect(0,0,1280,720);
+        g.thread(p,640,83,173);
+        g.print(p,"沉 钟 井",640,64,28,MazeGame.PEARL);
+        p.setColor(new Color(170,194,202,23));
+        for(int r:new int[]{116,211,241})p.drawOval(640-r,357-r,2*r,2*r);
+        p.drawLine(640,110,640,604);p.drawLine(370,357,910,357);
+        g.label(p,"N",640,119,16,MazeGame.GOLD);
+        for(int i=0;i<decks.length;i++)if(visited[i]){
+            Deck d=decks[i];
+            if(d.type==3&&turn!=0||d.type==4&&turn!=1)continue;
+            boolean low=d.type==1&&water<1||d.type==2&&water>0;
+            Color c=low?new Color(0x264b63):i==deck?MazeGame.ICE:i<6||i>=12?new Color(0x849bb0):MazeGame.GOLD;
+            double x=492+d.l*25,y=148+d.t*25,w=(d.r-d.l)*25,h=(d.b-d.t)*25;
+            var shape=new java.awt.geom.Rectangle2D.Double(x,y,w,h);
+            p.setColor(new Color(c.getRed(),c.getGreen(),c.getBlue(),106));p.fill(shape);p.setColor(c);p.draw(shape);
+        }
+        Graphics2D marker=(Graphics2D)p.create();
+        marker.translate(492+25*g.x,148+25*g.y);marker.rotate(g.yaw);
+        marker.setColor(MazeGame.DARK);MazeGame.poly(marker,true,14,0,-8,-8,-5,0,-8,8);
+        marker.setColor(Color.WHITE);MazeGame.poly(marker,true,11,0,-6,-6,-3,0,-6,6);marker.dispose();
+        g.label(p,!awake?"沉寂":moving()?"调水中":reversed?"西池涨潮":"东池涨潮",640,608,16,MazeGame.GOLD);
+        g.label(p,"M   收起",640,666,16,MazeGame.MIST);
     }
 }
+
 
 
 

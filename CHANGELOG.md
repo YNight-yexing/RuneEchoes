@@ -1,5 +1,14 @@
 # 版本记录
 
+### [6.0 · 月下界面](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v6.0)
+
+更新菜单与地图，加入沉钟井分级提示。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v6.0/RuneEchoes-6.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v6.0)
+
+SHA-256  
+`1a2994ec50935049942585a02809027c79fe6d7cc56209f936de5816e1c0de24`
+
 ### [5.0 · 沉钟井](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v5.0)
 
 加入无追击、无倒计时的立体探索关卡，保留三庭遗迹。
