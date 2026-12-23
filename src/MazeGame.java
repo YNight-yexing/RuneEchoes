@@ -14,7 +14,7 @@ public class MazeGame extends JPanel {
     static final long DEMO=20261222L;
     static final Color GOLD=new Color(0xeac282), ICE=new Color(0x74fff4), WHITE=new Color(0xe0eeef),
         DIM=new Color(0x94aebb), DARK=new Color(5,15,24,239);
-    enum Mode { MENU, PLAY, PAUSE, PUZZLE, WIN }
+    enum Mode { MENU, PLAY, PAUSE, PUZZLE, WIN, GUIDE }
     Mode mode=Mode.MENU;
     int level,n,start,mapMode,active,mx,my,hp,count,echoIndex,lastNote,flashKey;
     long seed;
@@ -23,7 +23,7 @@ public class MazeGame extends JPanel {
     int[] wall,dir,sites,tiles,pipes,sequence,initialTiles,initialPipes,route;
     boolean[] seen,done;
     Guard[] guards;
-    double x,y,yaw,pitch,elapsed,inv,hurt,pulse,tip,notice,echo,flash;
+    double x,y,yaw,pitch,elapsed,inv,hurt,pulse,notice,echo,flash;
     String message="";
     Set<Integer> keys=new HashSet<>();
     Robot robot;
@@ -137,10 +137,10 @@ public class MazeGame extends JPanel {
         seed=value;level=difficulty;rng=new Random(seed);
         generate();puzzles();done=new boolean[3];count=mapMode=0;
         elapsed=notice=hurt=pulse=0;respawn();inv=0;
-        tip=first?7:0;first=false;change(Mode.PLAY);
+        lesson=first&&!test?0:-1;first=false;change(Mode.PLAY);
     }
     void respawn(){
-        x=y=1.5;hp=3;inv=1;pitch=0;yaw=wall[start+1]==0?0:PI/2;seen[start]=true;
+        x=y=1.5;hp=3;inv=1;pitch=.205;yaw=wall[start+1]==0?0:PI/2;seen[start]=true;
         for(Guard g:guards)g.reset();
     }
     boolean clear(double ax,double ay,double bx,double by){
@@ -150,7 +150,7 @@ public class MazeGame extends JPanel {
     }
     boolean free(double a,double b){
         for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2)
-            if(wall[(int)(b+j*.22)*n+(int)(a+i*.22)]!=0)return false;
+            if(wall[(int)(b+j*.135)*n+(int)(a+i*.135)]!=0)return false;
         for(int i=0;i<4;i++)if((i<3||count<3)&&hypot(a-cx(sites[i]),b-cy(sites[i]))<.35)return false;
         return true;
     }
@@ -171,7 +171,7 @@ public class MazeGame extends JPanel {
         if(i==3){if(count==3){change(Mode.WIN);sound(5);}return;}
         seen[sites[i]]=true;
         if(done[i])return;
-        active=i;if(i==1)replay(.35,false);
+        lesson=-1;active=i;if(i==1)replay(.35,false);
         change(Mode.PUZZLE);
     }
     void replay(double delay,boolean reset){
@@ -207,7 +207,7 @@ public class MazeGame extends JPanel {
                 sound(3);hp--;inv=1;cool=1.2;hurt=.4;
                 if(hp==0){respawn();say("你被守卫拖回了入口");return;}
             }
-            double dx=cx(to)-a,dy=cy(to)-b,len=hypot(dx,dy),v=dt*(chase>0?1.46:.84);
+            double dx=cx(to)-a,dy=cy(to)-b,len=hypot(dx,dy),v=dt*(chase>0?.91:.53);
             if(len>v){a+=dx*v/len;b+=dy*v/len;return;}
             a=cx(to);b=cy(to);if(to!=at)back=at;at=to;
             int[] path=chase>0?bfs(cell(),true):null;
@@ -235,7 +235,7 @@ public class MazeGame extends JPanel {
     }
     void fire(){
         if(pulse>0)return;
-        pulse=.5;sound(1);
+        advance(3);pulse=.5;sound(1);
         for(Guard g:guards)if(g.hits<2&&g.range()<=2.2&&(g.a-x)*cos(yaw)+(g.b-y)*sin(yaw)>=.819*g.range()&&clear(x,y,g.a,g.b))g.push();
     }
     int key(int k){return keys.contains(k)?1:0;}
@@ -246,17 +246,19 @@ public class MazeGame extends JPanel {
             if(echo>=0&&i<4&&i!=lastNote){sound(6+sequence[i]);lastNote=i;}
         }
         if(mode!=Mode.PLAY)return;
-        elapsed+=dt;inv-=dt;hurt-=dt;pulse-=dt;notice-=dt;tip-=dt;
+        elapsed+=dt;inv-=dt;hurt-=dt;pulse-=dt;notice-=dt;
         yaw+=(key(VK_RIGHT)-key(VK_LEFT))*dt*2;
         double u=key(VK_W)-key(VK_S),v=key(VK_D)-key(VK_A);
-        double speed=(key(VK_SHIFT)>0?4.2:2.8)*dt/max(1,hypot(u,v));
+        double speed=(key(VK_SHIFT)>0?2.65:1.65)*dt/max(1,hypot(u,v));
         double ax=x+(cos(yaw)*u-sin(yaw)*v)*speed,by=y+(sin(yaw)*u+cos(yaw)*v)*speed;
         if(free(ax,y))x=ax;if(free(x,by))y=by;
         seen[cell()]=true;
         if(cell()==start||cell()==sites[0]||cell()==sites[1]||cell()==sites[2])hp=3;
-        for(Guard g:guards)g.step(dt);
+        if(lesson==0&&(u!=0||v!=0))advance(0);
+        if(pitch>.49)advance(1);
+        if(lesson<0||lesson>=4)for(Guard g:guards)g.step(dt);
     }
-    // Pixel art and software projection
+    // Image resources and software projection
     static BufferedImage image(int w,int h){return new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);}
     static int[] pixels(BufferedImage b){return ((DataBufferInt)b.getRaster().getDataBuffer()).getData();}
     static int rgb(int r,int g,int b){return 0xff000000|min(255,max(0,r))<<16|min(255,max(0,g))<<8|min(255,max(0,b));}
@@ -269,84 +271,100 @@ public class MazeGame extends JPanel {
         g.setPaint(new RadialGradientPaint(x,y,r,new float[]{0,1},new Color[]{c,new Color(c.getRGB()&0xffffff,true)}));
         g.fillOval(x-r,y-r,2*r,2*r);
     }
-    static void rune(Graphics2D g,int x,int y,int r,int id,Color c){
-        g.setColor(c);g.setStroke(new BasicStroke(max(1,r/7f)));
-        int h=r/2;
-        switch(id%4){
-            case 0 -> {diamond(g,x,y,r,false);g.drawLine(x,y-r-h/2,x,y+r+h/2);g.drawLine(x-h,y,x+h,y);}
-            case 1 -> {g.drawOval(x-r,y-r,2*r,2*r);diamond(g,x,y,h,true);g.drawLine(x,y-r,x,y+r);}
-            case 2 -> {poly(g,false,x,y-r,x+r,y+h,x-r,y+h);g.drawLine(x,y,x,y+r);}
-            case 3 -> {g.drawLine(x-r,y,x+r,y);g.drawLine(x,y-r,x,y+r);diamond(g,x,y,h,false);}
-        }
-        g.setStroke(new BasicStroke(1));
+    // A cell spans five metres. Rays hit a vertical interval, with open sky above.
+    static final float EYE=.316f, HEIGHT=1.06f;
+    static final int TEX=2048, RAYS=16384, HALF=RAYS/2, Q=RAYS/4;
+    static final double TAU=2*PI;
+    static BufferedImage asset(String name){
+        try(var stream=MazeGame.class.getResourceAsStream("/art/"+name+".png")){
+            return javax.imageio.ImageIO.read(stream);
+        }catch(Exception e){throw new IllegalStateException("无法加载材质 "+name,e);}
     }
-    BufferedImage screen=image(640,360),stone=image(64,64),magic=image(64,64),menu=image(640,360);
-    BufferedImage[] sprites=new BufferedImage[10];
-    double[] z=new double[640];
-    int[] edge=new int[640*360];
-    void art(){
-        Random r=new Random(37);
-        for(int j=0;j<360;j++)for(int i=0;i<640;i++)edge[j*640+i]=(int)(72*pow((i-320)/320.,2)+62*pow((j-180)/180.,2));
-        for(int j=0;j<64;j++)for(int i=0;i<64;i++){
-            int u=(i+16*(j/16%2))%32,v=j%16;
-            double grain=sin(i*.44+j*.16)+cos(j*.73-i*.21)+cos(i*.9+j*.4);
-            int t=65+(int)(grain*4)+r.nextInt(17)-8+(v==1||u==1?19:v==15||u==31?-20:0)+((j/16*7+(i+16*(j/16%2))/32*11)%17);
-            if(v==0||u==0||((v==1||v==15)&&(u==1||u==31)))t=23+r.nextInt(11);
-            int moss=grain>1.4?12:0;
-            stone.setRGB(i,j,rgb(t*7/10,t+moss,t+8-moss));
-        }
-        Graphics2D g=magic.createGraphics();g.drawImage(stone,0,0,null);
-        glow(g,32,32,31,new Color(0,255,228,155));rune(g,32,32,15,0,ICE);g.dispose();
-        for(int i=0;i<10;i++){
-            sprites[i]=image(96,96);g=sprites[i].createGraphics();
-            Color c=i%2==0?ICE:GOLD;
-            g.setColor(new Color(0,0,0,145));g.fillOval(12,85,72,10);
-            if(i<6){
-                for(int j=0;j<5;j++){
-                    int w=new int[]{34,26,16,21,29}[j],h=new int[]{85,79,60,55,50}[j];
-                    g.setColor(new Color(0x162635));g.fillRect(48-w,h,2*w,j==2?19:6);
-                    g.setColor(j%2==0?GOLD:c);g.drawLine(48-w,h,47+w,h);
-                    g.setColor(new Color(0x42616b));g.fillRect(49-w,h+1,w-1,j==2?18:4);
+    static BufferedImage scale(BufferedImage src,int w,int h){
+        BufferedImage dst=image(w,h);
+        Graphics2D g=dst.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(src,0,0,w,h,null);g.dispose();return dst;
+    }
+    static int shade(int p,int s){
+        return (((p&0xff00ff)*s>>>8)&0xff00ff)|(((p&65280)*s>>>8)&65280);
+    }
+    static int mix(int a,int b,int t){return shade(a,256-t)+shade(b,t);}
+    static class Art {
+        BufferedImage menu=scale(asset("title"),2560,1440),frame=asset("panel");
+        BufferedImage[] gems=new BufferedImage[4],preview=new BufferedImage[3];
+        // Mip levels reduce glitter on a receding wall or flagstone.
+        static int[][] pyramid(BufferedImage src){
+            int[][] p=new int[5][];
+            p[0]=pixels(scale(src,TEX,TEX));
+            for(int i=1;i<p.length;i++){
+                int w=TEX>>i;
+                int[] a=p[i-1],b=p[i]=new int[w*w];
+                for(int y=0;y<w;y++)for(int x=0;x<w;x++){
+                    int k=(y*w*4+x*2);
+                    b[y*w+x]=mix(mix(a[k],a[k+1],128),mix(a[k+w*2],a[k+w*2+1],128),128);
                 }
-                rune(g,48,69,6,0,c);
-                glow(g,48,30,37,new Color(c.getRed(),c.getGreen(),c.getBlue(),150));
-                rune(g,48,29,15,i/2,c);
-                for(int j=0;j<16;j++)g.fillRect(18+r.nextInt(60),r.nextInt(54),1,2);
-            }else if(i<8){
-                g.setColor(new Color(0x05121d));g.fillOval(9,9,78,82);
-                glow(g,48,49,47,i==7?ICE:new Color(0x653c27));
-                for(int j=0;j<3;j++){g.setColor(j==1?GOLD:c);g.drawOval(6+j*4,6+j*4,84-j*8,84-j*8);}
-                for(int j=0;j<12;j++)rune(g,48+(int)(38*cos(j*PI/6)),48+(int)(38*sin(j*PI/6)),3,j,GOLD);
-                rune(g,48,48,17,0,i==7?Color.WHITE:GOLD);
-            }else{
-                c=i==8?new Color(0xff5935):ICE;
-                glow(g,48,40,43,new Color(c.getRed(),c.getGreen(),c.getBlue(),110));
-                g.setColor(new Color(0x101323));poly(g,true,20,85,29,48,17,36,33,30,39,13,48,6,57,13,63,30,79,36,67,48,76,85,57,75,48,90,39,75);
-                g.setColor(new Color(0x45526a));poly(g,true,48,7,33,32,18,36,30,44,23,78,44,40,36,32);
-                g.setColor(GOLD);poly(g,false,31,32,48,44,65,32,48,57);
-                g.setColor(c);poly(g,true,38,24,46,26,46,30,40,28);poly(g,true,58,24,50,26,50,30,56,28);
-                rune(g,48,56,8,0,c);glow(g,48,26,12,c);
             }
-            g.dispose();
+            return p;
         }
-        backdrop();
+        int[][][] walls={pyramid(asset("wall")),pyramid(asset("ivy")),pyramid(asset("sanctum"))};
+        int[][] floor=pyramid(asset("floor"));
+        int[]
+              zenith=pixels(scale(asset("zenith"),TEX,TEX)),sky=pixels(scale(asset("sky"),4096,2048));
+        int[][] figures=new int[6][];
+        Art(){
+            BufferedImage atlas=asset("icons");
+            int w=atlas.getWidth()/2,h=atlas.getHeight()/2;
+            for(int i=0;i<4;i++)gems[i]=scale(atlas.getSubimage(i%2*w,i/2*h,w,h),256,256);
+            for(int i=0;i<3;i++){
+                BufferedImage raw=asset(new String[]{"altar","portal","guard"}[i]);
+                preview[i]=scale(raw,384,384);
+                figures[i*2]=pixels(scale(raw,TEX,TEX));
+                int[] alt=figures[i*2+1]=figures[i*2].clone();
+                for(int k=0;k<alt.length;k++){
+                    int p=alt[k],l=((p>>16&255)+(p>>8&255)*2+(p&255))/4;
+                    alt[k]=(p&0xff000000)|(0xffffff&switch(i){
+                        case 0 -> rgb(l*17/10,l*11/10,l/2);
+                        case 1 -> rgb(l/2,l/2,l*2/3);
+                        default -> rgb(l,95+l,134+l);
+                    });
+                }
+            }
+        }
     }
-    record Sprite(double a,double b,int id,double depth){}
-    void render(){
-        double dx=cos(yaw),dy=sin(yaw);
-        int horizon=180+(int)pitch;
-        int[] buf=pixels(screen),base=pixels(stone),lit=pixels(magic);
-        for(int j=0;j<360;j++){
-            double d=246./max(1,abs(j-horizon));
-            double a=x+d*(dx+dy*320/493.),b=y+d*(dy-dx*320/493.);
-            int light=(int)((j>horizon?177:91)/(1+.24*d));
-            for(int i=0;i<640;i++,a-=dy*d/493,b+=dx*d/493){
-                int t=base[((int)(b*32)&63)*64+((int)(a*32)&63)]>>8&255;
-                int l=t*light>>8;buf[j*640+i]=rgb(l*2/3+4,l+10,l+18);
-            }
+    static Art art;
+    BufferedImage screen;
+    float[] distance=new float[RAYS],objectD=new float[RAYS],objectH=new float[RAYS];
+    int[] surface=new int[RAYS],bearing=new int[RAYS],column=new int[RAYS],shade=new int[RAYS],skyCol=new int[RAYS],objectU=new int[RAYS],objectId=new int[RAYS];
+    static float[] sine=new float[RAYS],cosine=new float[RAYS];
+    static int[] angleTable=new int[32769];
+    static {
+        for(int i=0;i<RAYS;i++){sine[i]=(float)sin(TAU*i/RAYS);cosine[i]=(float)cos(TAU*i/RAYS);}
+        for(int i=0;i<=32768;i++)angleTable[i]=(int)round(atan(i/32768.)*RAYS/TAU);
+    }
+    static int angle(float x,float y){
+        return x>y?angleTable[(int)(32768*y/x)]:Q-angleTable[(int)(32768*x/y)];
+    }
+    void object(double a,double b,double h,double w,int id){
+        double r=hypot(a-x,b-y);
+        if(r<.07)return;
+        double dir=atan2(b-y,a-x)-yaw;
+        int center=(int)round(dir*RAYS/TAU),extent=(int)(atan(w*.5/r)*RAYS/TAU);
+        for(int j=-extent;j<=extent;j++){
+            int ray=(center+j)&(RAYS-1),off=j&(RAYS-1);
+            float d=(float)(r/cosine[off]);
+            if(d>=distance[ray]||d>=objectD[ray])continue;
+            objectD[ray]=d;objectH[ray]=(float)h;objectId[ray]=id;
+            objectU[ray]=min(2047,max(0,(int)(1024+2048*d*sine[off]/w)));
         }
-        for(int i=0;i<640;i++){
-            double f=(i-320)/493.,rx=dx-dy*f,ry=dy+dx*f;
+    }
+    // DDA depths are indexed by horizontal bearing. Every scanline reprojects
+    // those bearings using real camera pitch, including views past the zenith.
+    void cast(){
+        int head=(int)round(yaw*RAYS/TAU),east=wall[start+1]==0?0:Q;
+        for(int i=0;i<RAYS;i++){
+            int j=(i+head)&(RAYS-1);
+            float rx=cosine[j],ry=sine[j];
             int sx=rx<0?-1:1,sy=ry<0?-1:1,c=cell();
             double ux=1/max(1e-10,abs(rx)),uy=1/max(1e-10,abs(ry));
             double tx=ux*(sx<0?x-(int)x:1-x+(int)x),ty=uy*(sy<0?y-(int)y:1-y+(int)y),d;
@@ -355,92 +373,109 @@ public class MazeGame extends JPanel {
                 side=tx>ty;
                 if(side){d=ty;ty+=uy;c+=sy*n;}else{d=tx;tx+=ux;c+=sx;}
             }while(wall[c]==0);
-            z[i]=d;
-            int[] tex=base;
-            for(int s:sites)if(abs(cx(c)-cx(s))+abs(cy(c)-cy(s))==1)tex=lit;
-            int u=(int)((side?x+d*rx:y+d*ry)*64)&63;
-            double h=493/d;
-            int light=(int)((side?223:278)/(1+.16*d+.024*d*d));
-            for(int j=max(0,(int)(horizon-h/2));j<min(360,horizon+h/2);j++){
-                int v=max(0,min(63,(int)(32+(j-horizon)*64/h)));
-                int p=tex[v*64+u],l=light*(v<4||v>59?75:100)/100;
-                buf[j*640+i]=rgb(4+((p>>16&255)*l>>8),11+((p>>8&255)*l>>8),17+((p&255)*l>>8));
-            }
+            distance[i]=(float)d;
+            double u=side?x+d*rx:y+d*ry;
+            column[i]=(int)(u*TEX)&2047;
+            if(((int)u&1)!=0)column[i]^=2047;
+            shade[i]=(int)((side?215:252)/(1+.066*d+.017*d*d));
+            int face=c-(side?sy*n:sx);
+            int style=((c*17+face*23)%7==2||c==start-1&&east==Q||c==start-n&&east==0)?1:0;
+            for(int site:sites)if(face==site){style=2;break;}
+            surface[i]=style;
+            int az=(j-east+HALF-516)&(RAYS-1);
+            bearing[i]=(az-HALF)&(RAYS-1);
+            int a=az-HALF;
+            int offset=abs(a)<3500?a*2047/3500:(int)copySign(2047-(abs(a)-3500)*.33,a);
+            skyCol[i]=2048+offset;
         }
-        ArrayList<Sprite> list=new ArrayList<>();
+        Arrays.fill(objectD,Float.MAX_VALUE);
         for(int i=0;i<4;i++){
-            int s=sites[i];list.add(new Sprite(cx(s),cy(s),2*i+((i==3?count==3:done[i])?1:0),(cx(s)-x)*dx+(cy(s)-y)*dy));
+            int c=sites[i];
+            if(i==3)object(cx(c),cy(c),.88,.88,count==3?2:3);
+            else object(cx(c),cy(c),.54,.54,done[i]?1:0);
         }
-        for(Guard g:guards)if(g.hits<2)list.add(new Sprite(g.a,g.b,g.stun>0&&(int)(g.stun*9)%2==0?9:8,(g.a-x)*dx+(g.b-y)*dy));
-        list.sort(Comparator.comparingDouble(Sprite::depth).reversed());
-        for(Sprite s:list){
-            double d=s.depth;if(d<.09)continue;
-            double mid=320+493*((s.b-y)*dx-(s.a-x)*dy)/d,h=493/d*(s.id<6?.72:.96),top=horizon+246/d-h;
-            int[] src=pixels(sprites[s.id]);
-            for(int i=max(0,(int)(mid-h/2));i<min(640,mid+h/2);i++)if(d<z[i]){
-                int u=max(0,(int)((i-mid)*96/h+48));
-                for(int j=max(0,(int)top);j<min(360,top+h);j++){
-                    int p=src[min(9215,max(0,(int)((j-top)*96/h))*96+u)],alpha=p>>>24;
-                    if(alpha==0)continue;
-                    int k=j*640+i,q=buf[k],b=256-alpha;
-                    buf[k]=0xff000000|((((p&0xff00ff)*alpha+(q&0xff00ff)*b)>>>8)&0xff00ff)|((((p&65280)*alpha+(q&65280)*b)>>8)&65280);
+        for(Guard g:guards)if(g.hits<2)object(g.a,g.b,.52,.35,g.stun>0&&(int)(g.stun*9)%2==0?5:4);
+    }
+    int[] frameBuf;
+    byte[] vignette;
+    int tintColor,opacity;
+    int width,height;
+    float focal,cp,sp,forwardX,forwardY;
+    static int mirror(int a){return (a&2048)==0?a&2047:2047-(a&2047);}
+    void scan(int row){
+        float b=(height*.5f-row)/focal,forward=cp-sp*b,up=sp+cp*b;
+        float groundD=up<0?-EYE/up:0;
+        float sx=(float)(x+groundD*forward*forwardX),sy=(float)(y+groundD*forward*forwardY);
+        int idx=row*width;
+        for(int i=0;i<width;i++){
+            float right=(i-width*.5f)/focal;
+            int ray=angle(abs(forward),abs(right));
+            if(forward<0)ray=HALF-ray;
+            if(right<0)ray=-ray;
+            ray&=RAYS-1;
+            float len=(float)sqrt(forward*forward+right*right),slope=up/max(.000001f,len);
+            float d=distance[ray],z=EYE+slope*d;
+            int p;
+            if(z>=HEIGHT){
+                int el=Q-angle(up,len);
+                int v=max(0,2047-el*73/100);
+                int col=skyCol[ray],a=bearing[ray];
+                p=art.sky[(v<<12)+col];
+                int seam=abs(a-HALF);
+                if(seam<380)p=mix(p,art.sky[(v<<12)+4095-col],128-seam/3);
+                // Switch to a polar cap sampled from the Milky Way near the zenith.
+                if(el>1850){
+                    float rad=(4096-el)*.45f;
+                    int u=(int)(1024+sine[a]*rad),t=(int)(1024+cosine[a]*rad);
+                    p=mix(p,art.zenith[(t<<11)+u],min(256,(el-1850)*256/850));
+                }
+            }else if(z<0){
+                int u=mirror((int)((sx-groundD*right*forwardY)*TEX));
+                int v=mirror((int)((sy+groundD*right*forwardX)*TEX));
+                float r=groundD*len;
+                int l=(int)(235/(1+.095f*r)*(.67f+.33f*min(1,(d-r)*4)));
+                int m=min(4,(int)(r*1130/focal));
+                p=shade(art.floor[m][((v>>m)<<(11-m))+(u>>m)],l)+0x03070c;
+                if(objectD[ray]<10){
+                    float delta=objectD[ray]-r,off=(objectU[ray]-1024)*.00028f;
+                    float factor=max(0,1-9*(delta*delta+off*off));
+                    p=mix(p,0x040917,(int)(factor*135));
+                }
+            }else{
+                int v=2047-min(2047,(int)(2048*z/HEIGHT));
+                int l=(int)(shade[ray]*(.66f+.34f*min(1,z*4)));
+                int m=min(4,(int)(d*710/focal));
+                p=shade(art.walls[surface[ray]][m][((v>>m)<<(11-m))+(column[ray]>>m)],l);
+                p=mix(p,0x2d5067,min(176,(int)(d*13)));
+            }
+            if(objectD[ray]<d){
+                float h=(EYE+slope*objectD[ray])/objectH[ray];
+                if(h>=0&&h<1){
+                    int q=art.figures[objectId[ray]][((2047-(int)(2048*h))<<11)+objectU[ray]];
+                    if((q>>>24)>0)p=mix(p,q,q>>>24);
                 }
             }
-        }
-        double red=max(0,hurt*3),blue=max(0,(pulse-.24)*3);
-        for(int k=0;k<buf.length;k++){
-            int p=buf[k],e=edge[k],l=255-e;
-            buf[k]=rgb(((p>>16&255)*l>>8)+(int)(e*red),((p>>8&255)*l>>8)+(int)((42+e)*blue),((p&255)*l>>8)+(int)((45+e)*blue));
+            int e=(vignette[idx+i]&255)*opacity>>8;
+            frameBuf[idx+i]=e==0?p:mix(p,tintColor,e);
         }
     }
-    void backdrop(){
-        Graphics2D g=menu.createGraphics();
-        for(int i=0;i<640;i+=64)for(int j=0;j<360;j+=64)g.drawImage(stone,i,j,null);
-        g.setColor(new Color(1,10,19,196));g.fillRect(0,0,640,360);
-        Random r=new Random(52);
-        g.translate(187,158);
-        g.setColor(new Color(0x030f19));g.fillRoundRect(-131,-136,262,370,262,262);
-        for(int k=0;k<2;k++){
-            Graphics2D b=(Graphics2D)g.create();
-            int R=135+k*23;
-            for(int j=0;j<32;j++){
-                b.setPaint(new TexturePaint(stone,new Rectangle(0,0,96,96)));
-                b.fillRect(-14,-R-20,28,20);
-                b.setColor(new Color(4,14,24,155+r.nextInt(65)));b.fillRect(-14,-R-20,28,20);
-                b.setColor(new Color(0x486170));b.drawLine(-13,-R,13,-R);
-                b.rotate(PI/16);
-            }b.dispose();
-        }
-        for(int side:new int[]{-1,1}){
-            int a=side*148;
-            for(int j=-15;j<145;j+=32){
-                g.drawImage(stone,a-19,j,38,32,null);g.setColor(new Color(2,13,19,164));g.fillRect(a-19,j,38,32);
-                g.setColor(new Color(0x94744a));g.drawLine(a-19,j,a+18,j);
+    static final ForkJoinPool workers=new ForkJoinPool(max(1,min(12,Runtime.getRuntime().availableProcessors()-1)));
+    void render(){
+        int w=min(2560,max(960,getWidth())),h=min(1440,max(540,getHeight()));
+        if(w!=width||h!=height){
+            width=w;height=h;screen=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);frameBuf=pixels(screen);
+            vignette=new byte[w*h];
+            for(int i=0;i<h;i++)for(int j=0;j<w;j++){
+                double radius=hypot(j-w*.5,i-h*.5)/hypot(w*.5,h*.5);
+                vignette[i*w+j]=(byte)min(255,max(0,(radius-.43)*447));
             }
-            g.setColor(GOLD);poly(g,true,a-7,25,a,3,a+6,25,a,34);glow(g,a,21,50,new Color(255,154,50,116));
         }
-        glow(g,0,4,149,new Color(0,178,197,165));
-        for(int j=0;j<6;j++){
-            int rad=new int[]{70,73,91,94,114,115}[j];
-            g.setColor(j==2?GOLD:new Color(84,236,237,184-j*24));g.drawOval(-rad,-rad,rad*2,rad*2);
-        }
-        for(int j=0;j<24;j++){
-            rune(g,0,-82,5,j,j%3==0?GOLD:ICE);g.drawLine(0,-97,0,-106);g.rotate(PI/12);
-        }
-        g.setColor(new Color(0x4eb3bb));diamond(g,0,0,69,false);diamond(g,0,0,58,false);
-        glow(g,0,0,62,new Color(0,255,230,155));rune(g,0,0,37,0,ICE);
-        for(int j=0;j<9;j++){
-            int w=61+j*17,h=110+j*7+j*j/2;
-            g.setColor(new Color(0x07131e));g.fillRect(-w,h,w*2,20);
-            g.setColor(new Color(0x345463));g.drawLine(-w,h,w,h);
-            g.setColor(new Color(0x318894));g.drawLine(-30-j*2,h,30+j*2,h);
-        }
-        for(int j=0;j<245;j++){
-            g.setColor(j%4==0?GOLD:new Color(64,220,226,115));g.fillRect(r.nextInt(330)-165,r.nextInt(340)-150,1,1+r.nextInt(2));
-        }
-        g.translate(-187,-158);
-        g.setPaint(new GradientPaint(305,0,new Color(2,10,18,0),427,0,new Color(2,10,18,239)));g.fillRect(0,0,640,360);
-        g.dispose();
+        tintColor=hurt>0?0xe20e08:pulse>.22?0x00faf8:0x000410;
+        opacity=hurt>0?(int)(hurt*410):pulse>.22?(int)((pulse-.22)*495):105;
+        cp=(float)cos(pitch);sp=(float)sin(pitch);forwardX=(float)cos(yaw);forwardY=(float)sin(yaw);
+        focal=height*.80f;
+        cast();
+        workers.submit(()->java.util.stream.IntStream.range(0,height).parallel().forEach(this::scan)).join();
     }
     static final String FONT=new Font("Microsoft YaHei",0,18).canDisplay('深')?"Microsoft YaHei":"SansSerif";
     void label(Graphics2D g,String s,int x,int y,int size,Color c){
@@ -459,33 +494,99 @@ public class MazeGame extends JPanel {
         label(g,title,x+w/2,y+34,19,hot?ICE:WHITE);
         buttons.add(new Button(new Rectangle(x,y,w,54),action));
     }
+    double uiScale(){return min(getWidth()/1280.,getHeight()/720.);}
+    boolean full,switching;
+    Rectangle previousBounds;
+    void fullscreen(){
+        if(switching||test)return;
+        JFrame window=(JFrame)SwingUtilities.getWindowAncestor(this);
+        if(window==null)return;
+        switching=true;keys.clear();
+        Rectangle display=window.getGraphicsConfiguration().getBounds();
+        if(!full)previousBounds=window.getBounds();
+        full=!full;
+        window.dispose();window.setUndecorated(full);
+        window.setBounds(full?display:previousBounds);
+        window.setVisible(true);
+        SwingUtilities.invokeLater(()->{
+            requestFocusInWindow();if(mode==Mode.PLAY)center();switching=false;
+            previous=System.nanoTime();
+        });
+    }
+    void gem(Graphics2D g,int id,int x,int y,int size,boolean on){
+        if(!on)g.setComposite(AlphaComposite.SrcOver.derive(.29f));
+        g.drawImage(art.gems[id],x-size/2,y-size/2,size,size,null);
+        g.setComposite(AlphaComposite.SrcOver);
+    }
     void title(Graphics2D g){
-        g.drawImage(menu,0,0,1280,720,null);
-        g.setColor(new Color(0x92794f));g.drawRect(20,20,1239,679);
-        for(int a:new int[]{20,1259})for(int b:new int[]{20,699})diamond(g,a,b,6,true);
-        label(g,"深廊：符文回响",982,139,54,WHITE);
-        label(g,"R U N E    E C H O E S",982,183,21,GOLD);
-        label(g,"解开三座祭坛，寻回失落的符文",982,237,18,ICE);
+        g.setPaint(new GradientPaint(580,0,new Color(0,6,19,0),970,0,new Color(0,7,17,216)));
+        g.fillRect(0,0,1280,720);
+        label(g,"深廊：符文回响",976,126,52,WHITE);
+        label(g,"R U N E    E C H O E S",976,170,20,GOLD);
+        label(g,"解开三座祭坛，寻回失落的符文",976,225,18,ICE);
         for(int i=0;i<3;i++){
             int j=i;
-            button(g,788,275+i*70,388,LEVEL[i]+"     "+SIZE[i]+" × "+SIZE[i]+"     "+(1+i*2)+" 名守卫",()->begin(j,demo?DEMO:System.currentTimeMillis()));
+            button(g,772,260+i*68,408,LEVEL[i]+"      "+SIZE[i]+" × "+SIZE[i]+"      "+(1+i*2)+" 名守卫",()->begin(j,demo?DEMO:System.currentTimeMillis()));
         }
-        box(g,858,498,18,18,demo?ICE:DARK,GOLD);
-        label(g,"固定演示种子   20261222",1001,514,17,over(840,485,292,48)?ICE:DIM);
-        buttons.add(new Button(new Rectangle(840,485,292,48),()->demo=!demo));
-        label(g,"WASD 移动   ·   鼠标环视   ·   Shift 冲刺",982,586,17,WHITE);
-        label(g,"F 交互   ·   左键脉冲   ·   M 地图   ·   Esc 暂停",982,622,17,DIM);
+        box(g,850,478,18,18,demo?ICE:DARK,GOLD);
+        label(g,"固定演示种子   20261222",993,494,17,over(832,465,292,48)?ICE:DIM);
+        buttons.add(new Button(new Rectangle(832,465,292,48),()->demo=!demo));
+        button(g,772,544,195,"新手教程",this::help);
+        button(g,985,544,195,full?"窗口化  F11":"全屏  F11",this::fullscreen);
+        label(g,"F 交互   ·   左键脉冲   ·   M 地图   ·   Esc 暂停",976,655,17,WHITE);
+    }
+    int page,lesson=-1;
+    Mode back;
+    void help(){page=0;back=mode;change(Mode.GUIDE);}
+    void guide(Graphics2D g){
+        g.setColor(new Color(0,5,14,160));g.fillRect(0,0,1280,720);
+        g.drawImage(art.frame,200,63,880,594,null);
+        String[] headings={"走进星空下的迷宫","跟着罗盘找祭坛","三种机关","面对守卫","穿过传送门"};
+        String[][] lines={
+            {"按 W 前进，S 后退，A 和 D 左右移动。","按住 Shift 可以加速。","移动鼠标环视，上移鼠标仰望银河。","F11 切换全屏，Esc 暂停或继续。"},
+            {"罗盘朝上时，目标就在前方。","箭头指的是直线方向，遇到墙要绕行。","按 M 查看走过的路，再按可隐藏或恢复。","靠近发光的祭坛，面向它按 F 解谜。"},
+            {"石板  ·  点击翻转十字范围，点亮全部九块。","回响  ·  等闪光结束，按记忆依次点击。","导管  ·  旋转管道，把左上接到右下。","返回会保留进度，重置可从头尝试。"},
+            {"对准近处的守卫，按鼠标左键释放脉冲。","首次命中使其眩晕，半秒后再击中可驱散。","起点和祭坛格能回满生命。","失去三颗心会回到起点，符文仍在。"},
+            {"三枚符文集齐后，罗盘会指向出口。","按 M 放大地图，寻找金色标记。","靠近开启的星门，面向它按 F 离开。","没有时间限制，别忘了偶尔抬头看星空。"}
+        };
+        label(g,"新手教程     /     0"+(page+1)+"     ·     05",640,139,18,GOLD);
+        label(g,headings[page],640,201,35,WHITE);
+        if(page==0)g.drawImage(art.menu,284,260,548,498,90,120,1460,1355,null);
+        else if(page==2)for(int i=1;i<=3;i++)gem(g,i,412,235+70*i,77,true);
+        else g.drawImage(art.preview[page==1?0:page==3?2:1],284,247,264,264,null);
+        for(int i=0;i<4;i++)label(g,lines[page][i],779,295+58*i,18,i==3?ICE:WHITE);
+        button(g,294,552,188,"返回",()->change(back));
+        if(page>0)button(g,546,552,188,"上一页",()->page--);
+        button(g,798,552,188,page==4?"完成":"下一页",()->{if(page==4)change(back);else page++;});
+    }
+    void lesson(Graphics2D g){
+        String[] tasks={"按 W 向前走，或用 A、S、D 移动","向上移动鼠标，抬头寻找月亮和银河","按 M 打开大地图，查看走过的通道","点击左键释放脉冲，收起地图","跟随罗盘找到祭坛，靠近后按 F"};
+        int y=mapMode==1?617:509;
+        if(facing()>=0||notice>0)return;
+        box(g,382,y,516,80,new Color(1,12,24,210),GOLD);
+        label(g,"新手引导   "+(lesson+1)+" / 5       ·       Tab 跳过",640,y+26,15,GOLD);
+        label(g,tasks[lesson],640,y+59,20,WHITE);
+    }
+    void advance(int step){
+        if(lesson==step){
+            lesson++;if(lesson==3)mapMode=1;
+            if(lesson==4)mapMode=0;
+            if(lesson==5)lesson=-1;
+        }
     }
     void overlay(Graphics2D g){
         g.setColor(new Color(0,5,12,153));g.fillRect(0,0,1280,720);
-        box(g,260,60,760,600,DARK,GOLD);g.setColor(new Color(0x445150));g.drawRect(267,67,746,586);
-        for(int a:new int[]{260,1020})for(int b:new int[]{60,660})rune(g,a,b,9,0,GOLD);
+        g.drawImage(art.frame,260,60,760,600,null);
         if(mode==Mode.PUZZLE){panel(g);return;}
         boolean win=mode==Mode.WIN;
-        rune(g,640,137,26,0,win?GOLD:ICE);
+        gem(g,1,640,137,72,true);
         label(g,win?"你已带着三枚符文离开深廊":"游戏暂停",640,223,36,WHITE);
         label(g,LEVEL[level]+"    ·    用时 "+(int)elapsed/60+" 分 "+(int)elapsed%60+" 秒    ·    种子 "+seed,640,271,18,GOLD);
-        if(!win)button(g,470,307,340,"继续游戏",()->change(Mode.PLAY));
+        if(!win){
+            button(g,470,307,340,"继续游戏",()->change(Mode.PLAY));
+            button(g,286,307,163,"新手教程",this::help);
+            button(g,831,307,163,full?"窗口  F11":"全屏  F11",this::fullscreen);
+        }
         button(g,470,382,340,win?"同种子重玩":"同种子重新开始",()->begin(level,seed));
         button(g,470,457,340,win?"新种子重玩":"新种子重新开始",()->begin(level,System.currentTimeMillis()));
         button(g,470,532,340,"返回主菜单",()->change(Mode.MENU));
@@ -507,7 +608,7 @@ public class MazeGame extends JPanel {
             int u=a+w/2,v=b+h/2;
             box(g,a+3,b+3,w-6,h-6,on?new Color(0x11616b):new Color(0x142634),over(a,b,w,h)?GOLD:on?ICE:new Color(0x405364));
             if(on)glow(g,u,v,w/2,new Color(0,247,236,100));
-            if(active!=2)rune(g,u,v,active==1?34:24,active==1?i:i%4,on?WHITE:active==1?DIM:new Color(0x536978));
+            if(active!=2)gem(g,active==1?(i+1)%4:1+i%3,u,v,active==1?104:82,on);
             else{
                 g.setColor(on?ICE:new Color(0x697d8b));g.setStroke(new BasicStroke(10));
                 for(int j=0;j<4;j++)if((pipes[i]>>j&1)!=0)g.drawLine(u,v,u+new int[]{0,40,0,-40}[j],v+new int[]{-40,0,40,0}[j]);
@@ -546,35 +647,42 @@ public class MazeGame extends JPanel {
         label(g,"符文  "+count+" / 3     ·     "+LEVEL[level],144,49,19,GOLD);label(g,"种子  "+seed,144,74,15,DIM);
         for(int i=0;i<3;i++){
             int a=51+i*47;
-            g.setColor(i<hp?new Color(0xef5056):new Color(0x473645));
-            int[] heart={a,631,a-16,615,a-16,605,a-10,600,a-5,600,a,605,a+5,600,a+10,600,a+16,605,a+16,615};
-            poly(g,true,heart);if(inv>0){g.setColor(GOLD);poly(g,false,heart);}
-            box(g,a-19,648,38,38,DARK,done[i]?GOLD:DIM);rune(g,a,667,11,i,done[i]?ICE:new Color(0x435862));
+            if(inv>0)glow(g,a,616,30,GOLD);
+            gem(g,0,a,616,51,i<hp);
+            gem(g,i+1,a,669,49,done[i]);
         }
         int t=target(),c=sites[t];
         Graphics2D a=(Graphics2D)g.create();a.translate(640,49);a.rotate(atan2(cy(c)-y,cx(c)-x)-yaw);
         a.setColor(DARK);a.fillOval(-26,-26,52,52);a.setColor(GOLD);a.drawOval(-26,-26,52,52);
         a.setColor(ICE);poly(a,true,0,-20,11,13,0,7,-11,13);a.dispose();
-        label(g,NAME[t],640,100,16,WHITE);
+        label(g,NAME[t],641,101,16,Color.BLACK);label(g,NAME[t],640,100,16,WHITE);
         int i=facing();
         String msg=i<0?"":i==3?(count==3?"[F] 进入传送门":"还需 "+(3-count)+" 枚符文"):done[i]?"已解封":"[F] 启动符文机关";
         if(notice>0)msg=message;
         if(!msg.isEmpty()){box(g,465,612,350,54,DARK,GOLD);label(g,msg,640,647,21,ICE);}
-        if(tip>0){
-            box(g,358,450,564,110,DARK,GOLD);
-            label(g,"WASD 移动    鼠标环视    Shift 冲刺    F 交互",640,483,18,WHITE);
-            label(g,"左键脉冲命中两次可驱散守卫    M 地图    Esc 暂停",640,516,17,ICE);
-            label(g,"按任意键关闭提示",640,544,14,DIM);
-        }
         if(mapMode!=2)map(g);
     }
     protected void paintComponent(Graphics raw){
-        Graphics2D g=(Graphics2D)raw.create();g.scale(getWidth()/1280.,getHeight()/720.);
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        Graphics2D g=(Graphics2D)raw.create();
+        int w=getWidth(),h=getHeight();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
         buttons.clear();
+        boolean menu=mode==Mode.MENU||mode==Mode.GUIDE&&back==Mode.MENU;
+        if(menu){
+            double cover=max(w/1280.,h/720.);
+            int a=(int)ceil(1280*cover),b=(int)ceil(720*cover);
+            g.drawImage(art.menu,(w-a)/2,(h-b)/2,a,b,null);
+        }else{
+            if(mode==Mode.PLAY||screen==null||width!=min(w,2560)||height!=min(h,1440))render();
+            g.drawImage(screen,0,0,w,h,null);
+
+        }
+        double s=uiScale();g.translate((w-1280*s)/2,(h-720*s)/2);g.scale(s,s);
         if(mode==Mode.MENU)title(g);
-        else{render();g.drawImage(screen,0,0,1280,720,null);if(mode==Mode.PLAY)hud(g);else overlay(g);}
+        else if(mode==Mode.GUIDE)guide(g);
+        else if(mode==Mode.PLAY){hud(g);if(lesson>=0)lesson(g);}
+        else overlay(g);
         g.dispose();
     }
     // Audio work runs off the Swing event thread.
@@ -618,29 +726,32 @@ public class MazeGame extends JPanel {
         }}catch(Exception ignored){robot=null;setCursor(Cursor.getDefaultCursor());}
     }
     void moveMouse(MouseEvent e){
-        mx=e.getX()*1280/max(1,getWidth());my=e.getY()*720/max(1,getHeight());
-        if(mode!=Mode.PLAY)return;
+        double scale=uiScale();mx=(int)((e.getX()-getWidth()*.5)/scale+640);my=(int)((e.getY()-getHeight()*.5)/scale+360);
+        if(mode!=Mode.PLAY){repaint();return;}
         int dx=e.getX()-lastX,dy=e.getY()-lastY;
         if(dx==0&&dy==0)return;
         if(abs(dx)<=1&&abs(dy)<=1&&robot!=null&&abs(e.getX()-getWidth()/2)<=1&&abs(e.getY()-getHeight()/2)<=1)return;
-        yaw+=dx*.0022;pitch=max(-145,min(145,pitch-dy*1.08));
+        yaw+=dx*.0022;pitch=max(-1.32,min(1.48,pitch-dy*.0022));if(pitch>.49)advance(1);
         lastX=e.getX();lastY=e.getY();
         if(robot!=null)center();
     }
     void press(int k){
         if(!keys.add(k))return;
-        tip=0;
+
+        if(k==VK_F11){fullscreen();keys.add(k);return;}
         if(k==VK_ESCAPE){
+            if(mode==Mode.GUIDE){change(back);keys.add(k);return;}
             if(mode==Mode.PLAY)change(Mode.PAUSE);
             else if(mode==Mode.PAUSE||mode==Mode.PUZZLE)change(Mode.PLAY);
             keys.add(k);
         }else if(mode==Mode.PLAY){
-            if(k==VK_M)mapMode=(mapMode+1)%3;
+            if(k==VK_M){mapMode=(mapMode+1)%3;if(mapMode==1)advance(2);}
+            if(k==VK_TAB){lesson=-1;mapMode=0;}
             if(k==VK_F)interact();
         }
     }
     MazeGame(boolean testing){
-        test=testing;setPreferredSize(new Dimension(1280,720));setFocusable(true);art();
+        test=testing;setPreferredSize(new Dimension(1280,720));setFocusable(true);setFocusTraversalKeysEnabled(false);if(art==null)art=new Art();
         if(test)return;
         try{
             hidden=Toolkit.getDefaultToolkit().createCustomCursor(image(16,16),new Point(),"hidden");
@@ -655,30 +766,31 @@ public class MazeGame extends JPanel {
             public void mouseDragged(MouseEvent e){moveMouse(e);}
             public void mousePressed(MouseEvent e){
                 requestFocusInWindow();if(!SwingUtilities.isLeftMouseButton(e))return;
-                if(mode==Mode.PLAY){tip=0;fire();return;}
+                if(mode==Mode.PLAY){fire();return;}
                 moveMouse(e);
-                for(Button b:buttons)if(b.area.contains(mx,my)){b.action.run();break;}
+                for(Button b:buttons)if(b.area.contains(mx,my)){b.action.run();repaint();break;}
             }
         };
         addMouseListener(mouse);addMouseMotionListener(mouse);
         addFocusListener(new FocusAdapter(){
-            public void focusLost(FocusEvent e){keys.clear();if(mode==Mode.PLAY)change(Mode.PAUSE);}
+            public void focusLost(FocusEvent e){keys.clear();if(!switching&&mode==Mode.PLAY)change(Mode.PAUSE);}
         });
         previous=System.nanoTime();
         timer=new javax.swing.Timer(16,e->{
-            long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));previous=now;repaint();
+            long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));previous=now;if(mode==Mode.PLAY||mode==Mode.PUZZLE&&active==1)repaint();
         });
     }
     public static void main(String[] args){
+        art=new Art();
         SwingUtilities.invokeLater(()->{
             JFrame frame=new JFrame("深廊：符文回响");
             MazeGame game=new MazeGame(false);
             frame.setContentPane(game);frame.setResizable(false);frame.pack();
-            frame.setLocationRelativeTo(null);frame.setIconImage(game.sprites[7]);
+            frame.setLocationRelativeTo(null);frame.setIconImage(art.gems[1]);
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.addWindowListener(new WindowAdapter(){
                 public void windowClosing(WindowEvent e){
-                    game.timer.stop();game.audio.shutdownNow();
+                    game.timer.stop();workers.shutdown();game.audio.shutdownNow();
                     for(SourceDataLine l:game.lines)try{l.close();}catch(Exception ignored){}
                 }
             });

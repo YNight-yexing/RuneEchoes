@@ -1,0 +1,20 @@
+# 版本记录
+
+### [2.0 · 星空与遗迹](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v2.0)
+
+加入星空场景、高清材质、全屏切换和新手指引。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v2.0/RuneEchoes-2.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v2.0)
+
+SHA-256  
+`577d6257f9213dfc166d09d86ff6b60e6dc7d1efe997e1d9e0aa52ab03086946`
+
+### [1.0 · 初版](https://github.com/YNight-yexing/RuneEchoes/releases/tag/game)
+
+第一人称迷宫、符文收集与守卫追击。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/game/RuneEchoes-1.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v1.0)
+
+SHA-256  
+`3fb1ade438a14388f8c105fee1b7356f0ad21b2ca304434ed9a8a47e16046b56`
+

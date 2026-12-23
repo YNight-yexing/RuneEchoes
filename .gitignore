@@ -1,0 +1,8 @@
+/app/
+/runtime/
+/*.exe
+*.class
+*.o
+*.zip
+*.dll
+*.jar
