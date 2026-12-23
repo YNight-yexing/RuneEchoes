@@ -1,5 +1,14 @@
 # 版本记录
 
+### [3.0 · 三维回廊](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v3.0)
+
+引入原生三维渲染、剑击动作与可调整大小的窗口。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v3.0/RuneEchoes-3.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v3.0)
+
+SHA-256  
+`521ed55e80983340b3dbb7653315b99f80d19ae9b5e466b65050ce9825ff058d`
+
 ### [2.0 · 星空与遗迹](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v2.0)
 
 加入星空场景、高清材质、全屏切换和新手指引。

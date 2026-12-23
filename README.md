@@ -2,9 +2,9 @@
 
 第一人称遗迹迷宫游戏 · Windows x64 · Java
 
-**2.0 · 星空与遗迹**　加入星空场景、高清材质、全屏切换和新手指引。
+**3.0 · 三维回廊**　引入原生三维渲染、剑击动作与可调整大小的窗口。
 
-[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v2.0/RuneEchoes-2.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
+[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v3.0/RuneEchoes-3.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
 
 完整解压后运行 RuneEchoes.exe，保留旁边的 app 与 runtime 文件夹。无需单独安装 Java。
 
