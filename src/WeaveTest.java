@@ -119,8 +119,13 @@ class WeaveTest extends Walk{
  }
  void simulate()throws Exception{
   shot("main",0,0);ok(buttons.size()==3);tap(VK_ENTER);shot("levels",0,0);tap(VK_ENTER);ok(weave!=null);
-  tick(3601);ok(clockText().equals("60:01"));tap(VK_M);tick(5);ok(clockText().equals("60:01"));tap(VK_M);
-  tap(VK_ESCAPE);tick(5);ok(clockText().equals("60:01"));tap(VK_ESCAPE);
+  tick(3599);ok(clockText().equals("59:59"));
+  double sim=elapsed;
+  tap(VK_M);tick(5);ok(mapMode==1&&elapsed==sim&&clockText().equals("60:04"));
+  tap(VK_M);tick(1);ok(mapMode==0&&clockText().equals("60:05"));
+  tap(VK_M);tap(VK_ESCAPE);tick(1);ok(mapMode==0&&mode==Mode.PLAY&&clockText().equals("60:06"));
+  tap(VK_ESCAPE);tick(5);ok(mode==Mode.PAUSE&&clockText().equals("60:06"));
+  tap(VK_ESCAPE);tick(1);ok(mode==Mode.PLAY&&clockText().equals("60:07"));
   begin(0,DEMO);ok(clockText().equals("00:00"));
   for(int l=0;l<3;l++){
    for(int j=0;j<24;j++){

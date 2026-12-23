@@ -2,9 +2,9 @@
 
 第一人称遗迹迷宫游戏 · Windows x64 · Java
 
-**12.0 · 星序与计时**　织星途中持续显示下一星编号，集齐后提示起点。新增累计分钟计时器，优化升降时的远景缓存。发行包 Guides 目录附四篇离线实机图解和建模清单。
+**12.1 · 地图计时修正**　按 M 查看地图时，本局计时继续。按 Esc 进入暂停菜单后停止计时，恢复游戏后继续。地图中按 Esc 仍只收起地图。
 
-[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v12.0/RuneEchoes-12.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
+[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v12.1/RuneEchoes-12.1-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
 
 完整解压后运行 RuneEchoes.exe，保留旁边的 app 与 runtime 文件夹。无需单独安装 Java。
 

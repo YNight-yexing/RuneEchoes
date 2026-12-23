@@ -1,5 +1,14 @@
 # 版本记录
 
+### [12.1 · 地图计时修正](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v12.1)
+
+按 M 查看地图时，本局计时继续。按 Esc 进入暂停菜单后停止计时，恢复游戏后继续。地图中按 Esc 仍只收起地图。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v12.1/RuneEchoes-12.1-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v12.1)
+
+SHA-256  
+**c5c581e67d5175b3cdcbec5773cd6e906a1acec222808b5a390216615c708ec8**
+
 ### [12.0 · 星序与计时](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v12.0)
 
 织星途中持续显示下一星编号，集齐后提示起点。新增累计分钟计时器，优化升降时的远景缓存。发行包 Guides 目录附四篇离线实机图解和建模清单。

@@ -141,9 +141,10 @@ public class MazeGame extends JPanel {
     }
     int key(int k){return keys.contains(k)?1:0;}
     void tick(double dt){
-        if(mode==Mode.PLAY&&weave!=null&&mapMode==1){weave.tip-=dt;return;}
         if(mode!=Mode.PLAY)return;
-        gameSeconds+=dt;dt=min(.05,dt);
+        gameSeconds+=dt;
+        if(weave!=null&&mapMode==1){weave.tip-=dt;return;}
+        dt=min(.05,dt);
         elapsed+=dt;inv-=dt;hurt-=dt;pulse-=dt;notice-=dt;
         yaw+=(key(VK_RIGHT)-key(VK_LEFT))*dt*2;
         double u=key(VK_W)-key(VK_S),v=key(VK_D)-key(VK_A);
