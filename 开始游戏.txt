@@ -1,23 +1,22 @@
-﻿深廊 · 符文回响    8.0    Windows x64
+﻿深廊 · 符文回响    9.0    Windows x64
 
-完整解压，运行 RuneEchoes.exe。保留 app 和 runtime。兼容启动器为 RuneEchoes-compat.exe。
-第一项「深廊迷宫」为新版主线。「沉钟井」「七庭回廊」「旧三庭」可单独进入。
+完整解压，运行 RuneEchoes.exe，保留 app 和 runtime。兼容启动器为 RuneEchoes-compat.exe。
 
-四条谜线可穿插推进。轻松、标准任选两条，困难任选三条。每完成一条就会打开对应方向的门，恢复生命并记录重生点。集齐所需印记后，从已开的门走到地图中央的星门。退出后不保存。
+深廊迷宫
+轻松、标准任选两印，困难集齐四印。解谜顺序自由。每获得一印开启一侧门、回满生命并更新重生点。集齐所需印记再走到中心。退出不保存。
 
-WASD 移动，Shift 冲刺，鼠标环视，左键挥剑并探测钟声，站上机关按 F 操作。
-M 地图，方向键左右切换谜线，H 逐级提示。R 撤回未完成的星线或降下钟台。
+WASD 移动，Shift 冲刺，鼠标环视，左键挥剑及测距，站上机关按 F 交互。
+M 打开地图，左右方向键切换谜线，H 逐级提示，R 收回未完成的星线或降下钟台。
 Esc 暂停，F3 性能信息，F11 全屏，B 步伐起伏。
 
-织星    从任意星点起线，经过所有星点后绕回原点。沿原路退一步可撤销一步。
-潮汐    观察阀门联动，让所有水桥同时升起。桥下沉时仍有远路可走。
-折光    用镜阵把日光送到月端。标准与困难中，一面镜子可能带动另一面。
-寻钟    回声按可走的路程计数。地图记录最近六次不同位置的测距，通路改变时清空。找到钟台后登高，在台上横移，瞄准双环后按 F。
+织星    任意星点按 F 起笔。按编号递增，末星接 1，回到起点形成不自交的环。原路后退可撤销。
+潮汐    圆为水轮，方为桥。调水让 1、2 号桥一升一沉，其余全升。走到升起的那座桥对岸，再对调两桥，渡过另一座。两桥顺序任选，半途折返不计。
+折光    在日、月任一端按 F 留影，在原处再按可收回。转镜接通光路，去另一端按 F 合光。可先接光再留影。
+寻钟    挥剑时回声按实际路程计数。地图记录最近六处测距，通路改变时清空。找到钟台后登高，横移并瞄准双环，按 F 合月。
 
-src 包含 Java 逻辑与 C++ 渲染。重编译需要 JDK 21、MinGW-w64 与 PowerShell 7。
-设置 JAVA_HOME，把 g++ 和 windres 加入 PATH，退出游戏后运行 src/build.ps1。
-在 src 目录可运行以下测试，会在当前目录生成截图。
-javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java WeaveTest.java Topology.java CampaignTest.java
+重编译
+使用 JDK 21、MinGW-w64 和 PowerShell 7。设置 JAVA_HOME，把 g++ 和 windres 加入 PATH。关闭游戏后在 src 中运行 ./build.ps1，保留同版本 app/RuneEchoes.jar 用于提取美术资源。
+在 src 中可运行以下测试，截图保存在当前目录。
+javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java WeaveTest.java Topology.java
 ../runtime/bin/java -cp "../app/RuneEchoes.jar;." Topology
 ../runtime/bin/java -cp "../app/RuneEchoes.jar;." WeaveTest
-../runtime/bin/java -cp "../app/RuneEchoes.jar;." CampaignTest

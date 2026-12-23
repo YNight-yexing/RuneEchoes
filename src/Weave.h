@@ -1,3 +1,58 @@
+const V stone{.63,.72,.82},brass{.88,.59,.26},sea{.05,.64,.7};
+void face(V a,V b,V c,V d,double u,double t,V color){
+ if(Bake::current){Bake::current->panel(a,b,c,d,u,t,color);return;}
+ glBegin(GL_QUADS);col(color*.8);uv(a,0,0);uv(b,u,0);col(color);uv(c,u,t);uv(d,0,t);glEnd();
+}
+void slab(double l,double t,double r,double b,double n,double s,double h,V tint,int id=9){
+ V a{l,t,n},q{r,t,n},c{r,b,s},d{l,b,s},k=Z*h;
+ tex(id);face(a,q,c,d,(r-l)*1.6,(b-t)*1.6,tint);
+ tex(7);
+ for(auto e:vector<pair<V,V>>{{a,q},{q,c},{c,d},{d,a}})
+  face(e.first-k,e.second-k,e.second,e.first,(e.first-e.second).len()*2,h*3,tint*.69);
+ face(a-k,q-k,c-k,d-k,r-l,b-t,tint*.52);
+}
+void column(V p,double h,double r){
+ tex(5);
+ rod(p,p+Z*h,r*.77,r*.66,stone,22);
+ for(double z:{.0,.035,.077,h-.115,h-.07,h-.035})
+  rod(p+Z*z,p+Z*(z+.038),r*1.12,r,stone*1.2,24);
+ for(int i=0;i<14;i++){
+  double a=i*pi/7;V d{cos(a),sin(a),0};
+  rod(p+Z*.1+d*(r*.745),p+Z*(h-.1)+d*(r*.65),r*.075,r*.06,stone*.8,6);
+ }
+ tex(4);for(double z:{.12,h-.14})rod(p+Z*z,p+Z*(z+.021),r*.84,r*.84,brass,24);
+}
+void glyph(V p,double r,V color){
+ tex(0);ring(p,r,.008,color,40);
+ for(int i=0;i<4;i++){
+  V d{cos(i*pi/2),0,sin(i*pi/2)};
+  rod(p+d*(r*.74),p+d*(r*1.24),.012,.001,color,6);
+ }
+}
+void lightRay(V a,V b,V color){
+ tex(0);rod(a,b,.008,.008,color,8);
+ glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE);glDepthMask(0);
+ rod(a,b,.028,.028,color*.14,8);
+ glDepthMask(1);glDisable(GL_BLEND);
+}
+void doorTrim(double x,double y,V light){
+ for(int i:{-1,1}){
+  V p{x+.437*i,y,0};
+  column(p,.852,.054);
+  tex(0);rod(p+Z*.23,p+Z*.71,.014,.014,light,6);
+ }
+ slab(x-.51,y-.064,x+.51,y+.064,.956,.956,.112,brass,5);
+ glyph({x,y+.084,.89},.076,light);
+}
+void paving(double x,double y,double z,V color){
+ slab(x-.497,y-.497,x+.497,y+.497,z,z,.137,stone*1.23);
+ tex(0);
+ for(int i:{-1,1}){
+  rod({x-.41,y+.405*i,z+.004},{x+.41,y+.405*i,z+.004},.009,.009,color);
+  rod({x+.405*i,y-.41,z+.004},{x+.405*i,y+.41,z+.004},.009,.009,color);
+ }
+ glPushMatrix();glTranslated(x,y,z+.012);rot(90,1,0,0);glyph({},.187,color);glPopMatrix();
+}
 // World-space apparatus for the braided maze. No court or puzzle screen.
 namespace WeaveArt {
 const V colors[]={{1,.76,.32},{.24,.85,.99},{1,.39,.85},{.35,1,.61}};
@@ -77,7 +132,14 @@ void draw(double *f){
    glPushMatrix();move(q);if(mapGrid[c+1])rot(90,0,0,1);
    static GLuint deck=0;
    if(!deck){deck=glGenLists(1);glNewList(deck,GL_COMPILE);paving(0,0,0,colors[1]);glEndList();}
-   glPushMatrix();glTranslated(0,0,z);glCallList(deck);glPopMatrix();
+   glPushMatrix();glTranslated(0,0,z);glCallList(deck);
+   if(i<2){
+    V tint=(int(f[82])>>i&1)?colors[3]:int(f[81])==i?colors[0]:brass;
+    tex(0);
+    for(int k:{-1,1})needle({k*.316,0,.022},{double(k),0,0},tint);
+    if(int(f[81])==i)rune({0,0,.024},.26,tint);
+   }
+   glPopMatrix();
    tex(0);glBegin(GL_QUAD_STRIP);
    for(int j=0;j<=22;j++)for(int k:{-1,1}){
     double s=sin(now*1.8+j*.55+k);
@@ -107,7 +169,17 @@ void draw(double *f){
  for(int i=0;i<2;i++){
   V p=center(int(f[97+i]));if(!close(p))continue;
   disk(p,2,0,true);tex(5);rod(p,p+Z*.26,.108,.06,stone);
-  tex(0);ball(p+Z*.34,{.08,.08,.08},i&&!(pass&4)?dark:colors[2],24);
+  tex(0);ball(p+Z*.34,{.08,.08,.08},i&&!f[80]?dark:colors[2],24);
+  if(int(f[79])==int(f[97+i])&&hypot(camX-p.x,camY-p.y)>.35){
+   V c=colors[2],head=p+Z*(.61+.012*sin(now*2));
+   ball(head,{.044,.044,.061},c,16);
+   for(int k=0;k<12;k++){
+    V d{cos(k*pi/6),sin(k*pi/6),0};
+    rod(head-Z*.062+d*.024,head-Z*.113+d*.108,.005,.003,c);
+    rod(head-Z*.113+d*.108,p+d*.182+Z*.06,.003,.001,c);
+   }
+   aura(head,.24,c*.55);
+  }
   for(int j=0;j<2;j++){
    glPushMatrix();move(p+Z*.34);rot(90*j,0,0,1);glyph({},.138,i?ice:fire);glPopMatrix();
   }

@@ -260,9 +260,6 @@ void cellMesh(int i){
  }
  for(int k=0;k<4;k++)if(mapGrid[i+shift(k)])masonry(i,k);
  tex(0);
- if(!campaign)for(int r=0;r<3;r++)for(int a:{-1,1})for(int b:{-1,1}){
-  if(i==sites[r]+a+b*N)pier(center(i)+V{.254*a,.254*b,0},0);
- }
  for(int j=0;j<9;j++){
   double s=rnd()*.012+.003;
   ball(center(i)+V{rnd()-.5,rnd()-.5,0},{s,s*.79,s*.44},V{.18,.19,.2}*(.45+rnd()*.56),6);
@@ -299,23 +296,6 @@ void sky(){
    v({r*cos(a),r*sin(a),z});col({0,0,0});v({r*cos(a),r*sin(a),z+4+cos(a*33)});
   }glEnd();
  }glDepthMask(1);glDisable(GL_BLEND);
-}
-void altar(int id,bool solved){
- V c=solved?gold*1.48:ice;
- lighting(true);tex(5);
- for(int i=0;i<6;i++){
-  double radii[]={.199,.178,.145,.113,.13,.16,.161},levels[]={0,.026,.048,.066,.173,.197,.22};
-  rod(Z*levels[i],Z*levels[i+1],radii[i],radii[i+1],i==1||i==4?gold:V{.73,.69,.56},8);
- }
- tex(0);lighting(false);V p=Z*(.365+.009*sin(now*2));
- glPushMatrix();move(p);rot(now*24,0,0,1);
- for(int i=0;i<3;i++){for(int j=0;j<24;j++){double a=j*pi/12,r=.128-i*.013;ball({r*cos(a),0,r*sin(a)},{.005,.005,.005},j%4?gold:c,10);}ring({},.128-i*.013,.004,gold);rot(58,0,0,1);rot(24,1,0,0);}
- for(int i:{1,-1})for(int j=0;j<8;j++){
-  glBegin(GL_TRIANGLES);col(c*(.45+.4*cos(j*.785+now)));
-  for(int k=0;k<2;k++){double a=(j+k)*pi/4;v({.042*cos(a),.042*sin(a),0});}
-  col(c*1.5);v(Z*(i*.089));glEnd();
- }
- glPopMatrix();aura(p,.18,c*.72);
 }
 void gateway(bool open){
  V p=Z*.414;glPushMatrix();move(p);
@@ -365,55 +345,6 @@ void shadow(V p,double r){
  glBegin(GL_TRIANGLE_FAN);glColor4f(.003,.005,.01,.91);v(p+Z*.002);
  for(int j=0;j<=48;j++){double a=j*pi/24;glColor4f(0,0,0,0);v(p+V{cos(a)*r,sin(a)*r,.002});}
  glEnd();glDisable(GL_BLEND);glDepthMask(1);
-}
-void seals(int i,double *f){
- V base=center(sites[i]);
- if((base-V{camX,camY,0}).len()>4.8)return;
- V theme=i==0?V{.31,.69,.84}:i==1?V{.97,.56,.17}:V{.54,.41,.99};
- glPushMatrix();move(base+Z*.005);
- glRotated(90,1,0,0);
- for(double radius:{.32,.348,.89,.92})ring({},radius,.003,theme*.62,112);
- for(int j=0;j<32;j++){
-  double a=j*pi/16;
-  V r={sin(a),0,cos(a)};
-  rod(r*.89,r*(j%4==0?.815:.866),.004,.002,gold,6);
- }
- if(i==0){
-  for(int j=0;j<8;j++){
-   double a=j*pi/4;
-   rod(V{sin(a),0,cos(a)}*.79,V{sin(a+pi*.75),0,cos(a+pi*.75)}*.79,.002,.002,theme*.6,6);
-  }
- }else if(i==1){
-  for(int side:{-1,1})ring({.51*side,0,0},.176,.004,theme,40);
- }else for(int j=0;j<4;j++){
-  rot(90,0,1,0);ring({.57,0,0},.144,.004,theme,40);
- }
- glPopMatrix();
- for(int k=0;k<4;k++){
-  V p=base+V{k==0||k==3?-1.:1.,k<2?-1.:1.,0};
-  bool lit=int(f[79+i])&(1<<k);
-  V c=lit?ice:V{1,.52,.145};
-  shadow(p,.31);glPushMatrix();move(p);
-  tex(5);
-  rod({},Z*.042,.184,.15,{.35,.39,.42},8);
-  rod(Z*.042,Z*.168,.111,.08,{.42,.45,.47},8);
-  rod(Z*.168,Z*.194,.13,.14,{.51,.46,.37},12);
-  tex(0);rod(Z*.194,Z*.201,.139,.138,c*.69,16);
-  int beads=i==1?int(f[85+k]):k+1;
-  for(int j=0;j<beads;j++){
-   double a=j*2*pi/beads;
-   ball({cos(a)*.096,sin(a)*.096,.217},{.013,.013,.018},c,10);
-  }
-  if(i==0){
-   rod(Z*.25,Z*.31,.03,.002,c,5);rod(Z*.25,Z*.20,.03,.002,c,5);
-  }else if(i==1){
-   tex(4);for(int k=0;k<beads;k++)rod(Z*(.205+k*.013),Z*(.215+k*.013),.065,.063,gold,12);tex(0);
-  }else{
-   rot(now*25,0,0,1);ring(Z*.285,.071,.006,c);ball(Z*.285,{.053,.053,.053},lit?ice:dark);
-  }
-  aura(Z*.272,.124,c*.48);
-  glPopMatrix();
- }
 }
 // Mantle of the tomb warden, suspended over independently swinging strips.
 void warden(bool stun){
@@ -590,8 +521,6 @@ void sword(double pulse,double sway){
  }
  glPopMatrix();
 }
-#include "Well.h"
-#include "Labyrinth.h"
 #include "Weave.h"
 extern "C" {
 JNIEXPORT void JNICALL Java_MazeGame_ime(JNIEnv*,jclass){
@@ -659,10 +588,9 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  glMatrixMode(GL_MODELVIEW);glLoadIdentity();
  V right={-sin(dir),cos(dir),0},forward={cos(dir)*cos(tilt),sin(dir)*cos(tilt),sin(tilt)},up=cross(forward,right);
  double mat[]={right.x,up.x,-forward.x,0,right.y,up.y,-forward.y,0,0,up.z,-forward.z,0,0,0,0,1};
- glLoadMatrixd(mat);if(f[89])moon=V{.24,-1,.355}.unit();sky();glClear(GL_DEPTH_BUFFER_BIT);
+ glLoadMatrixd(mat);sky();glClear(GL_DEPTH_BUFFER_BIT);
  glTranslated(-camX,-camY,-.205-f[5]-f[90]);
  GLfloat haze[]={.04f,.073f,.11f,1};glFogfv(GL_FOG_COLOR,haze);glFogi(GL_FOG_MODE,GL_EXP2);glFogf(GL_FOG_DENSITY,f[91]<0&&f[90]>.88?.11:.155);glEnable(GL_FOG);
- if(f[89])wellScene(f);else {
  frame++;
  for(int i=0;i<N*N;i++)if(!mapGrid[i]){
   V delta=center(i)-V{camX,camY,0};
@@ -688,14 +616,11 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   }
   glEnd();tex(0);
  }
- if(campaign&&f[91]<0)WeaveArt::draw(f);
- else if(campaign)for(int j=0;j<int(f[91]);j++)drawChamber(f+92+j*12,f[180+j]);
- for(int i=campaign?3:0;i<4;i++){
+ WeaveArt::draw(f);
+ for(int i=3;i<4;i++){
   if((center(sites[i])-V{camX,camY,0}).len()>7)continue;
-  if(i<3)seals(i,f);
   shadow(center(sites[i]),.36);glPushMatrix();move(center(sites[i]));
   if(i==3){for(int k=0;k<4;k++)if(!mapGrid[sites[i]+shift(k)]){rot(k*90+90,0,0,1);break;}gateway(f[10]>0);}
-  else altar(i,f[7+i]>0);
   glPopMatrix();
  }
  for(int i=0;i<f[11];i++){
@@ -709,13 +634,8 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   aura(p,.22,fire*f[78]*3);
   for(int i=0;i<26;i++){V d={rnd()-.5,rnd()-.5,rnd()-.27};V q=p+d*t-Z*(t*t*1.61);rod(q,q+d*.035,.003,.0002,i%3?fire:ice,4);}
  }
- }
  glDisable(GL_FOG);glClear(GL_DEPTH_BUFFER_BIT);sword(f[6],f[5]*2.8);
  auto out=e->GetPrimitiveArrayCritical(pixels,NULL);
  glReadPixels(0,0,w,h,0x80E1,GL_UNSIGNED_BYTE,out);e->ReleasePrimitiveArrayCritical(pixels,out,0);
 }
 }
-
-
-
-

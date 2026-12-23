@@ -1,5 +1,14 @@
 # 版本记录
 
+### [9.0 · 四印归廊](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v9.0)
+
+只保留深廊迷宫。原有巷道中加入按序织星、双桥换潮和日月留影。困难需集齐四印再返回中心，轻松与标准任选两印。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v9.0/RuneEchoes-9.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v9.0)
+
+SHA-256  
+**d8fdc4f03481214f6b4b856e122c1114c2dc3aacd815e9a9357001d42bcb0dc9**
+
 ### [8.0 · 深廊迷宫](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v8.0)
 
 重建带环路的随机迷宫。织星、潮汐、折光和寻钟可交叉推进，保留前三种模式。

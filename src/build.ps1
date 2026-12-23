@@ -1,22 +1,34 @@
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $jdk=$env:JAVA_HOME
-& "$jdk/bin/javac" -encoding UTF-8 -d ../app MazeGame.java Well.java Labyrinth.java Weave.java FrameTest.java
-if($LASTEXITCODE){throw "Java failed"}
-Push-Location ../app
-$files=(Get-ChildItem *.class).Name
-& "$jdk/bin/jar" uf RuneEchoes.jar @files
+$stage=Join-Path ([IO.Path]::GetTempPath()) ("RuneEchoes-build-"+[guid]::NewGuid())
+New-Item -ItemType Directory $stage|Out-Null
+$jar=(Resolve-Path ../app/RuneEchoes.jar).Path
+Push-Location $stage
+& "$jdk/bin/jar" xf $jar art
 Pop-Location
-& "$jdk/bin/jar" uf ../app/RuneEchoes.jar art/Tide.png
+if($LASTEXITCODE){throw "Resources failed"}
+Copy-Item art/Tide.png "$stage/art/Tide.png" -Force
+& "$jdk/bin/javac" -encoding UTF-8 -d $stage MazeGame.java Weave.java
+if($LASTEXITCODE){throw "Java failed"}
+& "$jdk/bin/jar" --create --file "$stage/RuneEchoes.jar" --main-class MazeGame -C $stage art
 if($LASTEXITCODE){throw "Jar failed"}
-g++ -std=c++17 -O3 -shared -static -I"$jdk/include" -I"$jdk/include/win32" Ruins.cpp -o ../app/Ruins.dll -lopengl32 -lglu32 -lgdi32 -limm32
+Push-Location $stage
+$classes=(Get-ChildItem *.class).Name
+& "$jdk/bin/jar" uf RuneEchoes.jar @classes
+Pop-Location
+if($LASTEXITCODE){throw "Classes failed"}
+Copy-Item "$stage/RuneEchoes.jar" $jar -Force
+g++ -std=c++17 -O3 -shared -static -I"$jdk/include" -I"$jdk/include/win32" Ruins.cpp -o "$stage/Ruins.dll" -lopengl32 -lglu32 -lgdi32 -limm32
 if($LASTEXITCODE){throw "GL failed"}
+Copy-Item "$stage/Ruins.dll" ../app/Ruins.dll -Force
 
 
-windres --preprocessor=gcc --preprocessor-arg=-E --preprocessor-arg=-xc icon.rc -o icon.o
+windres --preprocessor=gcc --preprocessor-arg=-E --preprocessor-arg=-xc icon.rc -o "$stage/icon.o"
 if($LASTEXITCODE){throw "Icon failed"}
-g++ -std=c++17 -O2 -static -mwindows -I"$jdk/include" -I"$jdk/include/win32" Launcher.cpp icon.o -o ../RuneEchoes.exe
+g++ -std=c++17 -O2 -static -mwindows -I"$jdk/include" -I"$jdk/include/win32" Launcher.cpp "$stage/icon.o" -o "$stage/RuneEchoes.exe"
 if($LASTEXITCODE){throw "Launcher failed"}
+Copy-Item "$stage/RuneEchoes.exe" ../RuneEchoes.exe -Force
 
 
 

@@ -7,7 +7,10 @@ class WeaveTest extends Walk{
  void travel(int dest){
   boolean skip=dest!=weave.mid&&count>=weave.need;
   if(skip)wall[weave.mid]=1;
+  int a=weave.bridge[0],b=weave.bridge[1],u=wall[a],v=wall[b];
+  wall[a]=wall[b]=1;
   int[] path=weave.path(cell(),dest);
+  wall[a]=u;wall[b]=v;
   if(skip)wall[weave.mid]=0;ok(path.length>0);
   for(int c:path){
    if(mode==Mode.WIN)return;
@@ -17,11 +20,36 @@ class WeaveTest extends Walk{
  void snap(String s,double a,double b)throws Exception{
   if(pictures){setSize(1280,720);shot(s,a,b);}
  }
+ void cross(int i)throws Exception{
+  Weave m=weave;
+  int target=m.phaseMask(i);
+  int actions=m.advice(m.links,m.water^target);
+  for(int j=0;j<m.len;j++)if(Weave.bit(actions,j)){
+   travel(m.valve[j]);tap(VK_F);
+  }
+  ok(m.activeBridge()==i);
+  int c=m.bridge[i],step=wall[c+1]==0?1:n;
+  // Approach one bank without crossing the pontoon in the route planner.
+  wall[c]=1;travel(c-step);wall[c]=0;
+  go(cx(c),cy(c));go(cx(c-step),cy(c-step));ok(!Weave.bit(m.crossed,i));
+  go(cx(c),cy(c));go(cx(c+step),cy(c+step));ok(Weave.bit(m.crossed,i));
+ }
  void solveSchool(int k)throws Exception{
   Weave m=weave;
   if(k==0){
-   travel(m.star[0]);tap(VK_F);
+   travel(m.star[(int)(seed%m.len)]);tap(VK_F);
    int p=0;while(m.circuit[p]!=cell())p++;
+   int length=m.circuit.length;
+   // Visit the wrong star first. Reverse each step and resume from the same origin.
+   int wrong=0;
+   do{
+    int c=m.circuit[(p+length-++wrong)%length];go(cx(c),cy(c));
+   }while(m.at(m.star,cell())<0);
+   ok(m.starsTouched()==1&&!Weave.bit(m.passed,k));
+   while(wrong>0){
+    int c=m.circuit[(p+length- --wrong)%length];go(cx(c),cy(c));
+   }
+   ok(m.cord.size()==1);
    for(int i=1;i<=m.circuit.length;i++){
     int c=m.circuit[(p+i)%m.circuit.length];go(cx(c),cy(c));
     if(i==m.circuit.length-1&&pictures){tap(VK_M);snap("trail",yaw,0);tap(VK_M);}
@@ -31,31 +59,39 @@ class WeaveTest extends Walk{
    yaw=m.azimuth();pitch=.15;ok(!m.aligned());
    int key=m.offset>0?VK_D:VK_A;keys.add(key);waitFor(abs(m.offset));keys.remove(key);ok(m.aligned());snap("tower",yaw,pitch);snap("above",yaw,-.38);pitch=.15;
    tap(VK_F);waitFor(2.3);
+  }else if(k==1){
+   int first=(int)(seed&1);
+   cross(first);ok(!Weave.bit(m.passed,k));
+   if(pictures){tap(VK_M);m.focus=1;snap("tides",yaw,0);tap(VK_M);}
+   cross(1-first);
   }else{
-   boolean water=k==1;
-   int mask=m.advice(water?m.links:m.coupling,water?m.water^m.all:m.glass^m.goalMask);
+   int a=(seed&1)==0?m.source:m.receiver,b=a==m.source?m.receiver:m.source;
+   travel(a);tap(VK_E);ok(m.shade<0);tap(VK_F);ok(m.shade==a);
+   tap(VK_F);ok(m.shade<0);tap(VK_F);
+   travel(b);tap(VK_F);ok(!Weave.bit(m.passed,k)&&m.shade==a);
+   int mask=m.advice(m.coupling,m.glass^m.goalMask);
    ok(mask!=0);
    for(int j=0;j<m.len;j++)if(Weave.bit(mask,j)){
-    travel(water?m.valve[j]:m.mirror[j]);tap(VK_F);
-    if(water&&pictures){
-     tap(VK_M);snap("tides",yaw,0);tap(VK_M);
-    }
+    travel(m.mirror[j]);tap(VK_F);
    }
-   if(!water&&pictures){
+   ok(m.linked&&!Weave.bit(m.passed,k));
+   if(pictures){
     int c=m.rayPath[1];travel(c);
     snap("mirror",(m.heading-1)*PI/2,.04);
    }
+   travel(b);tap(VK_F);
   }
   ok(Weave.bit(m.passed,k));
  }
  void simulate()throws Exception{
-  shot("main",0,0);tap(VK_ENTER);shot("levels",0,0);tap(VK_ENTER);ok(weave!=null);
+  shot("main",0,0);ok(buttons.size()==3);tap(VK_ENTER);shot("levels",0,0);tap(VK_ENTER);ok(weave!=null);
   for(int l=0;l<3;l++){
    for(int j=0;j<24;j++){
     begin(l,DEMO+j);
     int[] initial=wall.clone();begin(l,DEMO+j);ok(Arrays.equals(initial,wall));
-    pictures=l==1&&j==0;
+    pictures=l==2&&j==0;
     Weave m=weave;
+    ok(m.need==(l==2?4:2));
     for(Guard h:guards)h.hits=2;spawnClock=100000;
     if(pictures){
      waitFor(1);snap("start",yaw,.05);
@@ -64,9 +100,9 @@ class WeaveTest extends Walk{
     int[] order={0,1,2,3};
     int a=j;
     for(int i=3;i>0;i--){int b=a%(i+1);a/=i+1;int q=order[b];order[b]=order[i];order[i]=q;}
-    for(int i=0;i<(pictures?4:m.need);i++){
+    for(int i=0;i<m.need;i++){
      solveSchool(order[i]);ok(count==i+1);
-     if(count<m.need){travel(m.mid);ok(mode==Mode.PLAY);}
+     if(count<m.need){travel(m.mid);ok(mode==Mode.PLAY);if(pictures&&count==3){tap(VK_M);snap("three",yaw,0);tap(VK_M);}}
     }
     travel(m.mid);ok(mode==Mode.WIN);
     if(pictures){

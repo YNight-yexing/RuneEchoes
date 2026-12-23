@@ -18,13 +18,15 @@ final class Weave {
     int tower,spin,selected=-1,hint,echoDist=-1,echoAt,echoDir,passed,focus;
     double lift,signal,tip,age,offset;
     boolean found,up;
+    int crossed,bank=-1,shade=-1;
+    boolean linked;
     final LinkedHashMap<Integer,Integer> probes=new LinkedHashMap<>();
     final ArrayList<Integer> cord=new ArrayList<>(),beam=new ArrayList<>();
 
     int branches,loops;
     Weave(MazeGame game){
         g=game;rng=g.rng;
-        n=g.n=27+g.level*4;mid=(n/2)*(n+1);need=g.level==2?3:2;len=3+g.level;
+        n=g.n=27+g.level*4;mid=(n/2)*(n+1);need=g.level==2?4:2;len=3+g.level;
         d=g.dir=new int[]{-n,1,n,-1};
         fixed=new boolean[n*n];g.seen=new boolean[n*n];g.wall=new int[n*n];
         valve=new int[len];bridge=new int[len];mirror=new int[len];star=new int[len];links=new int[len];coupling=new int[len];
@@ -59,6 +61,16 @@ final class Weave {
         int moves;
         do{moves=1+rng.nextInt(all);}while(Integer.bitCount(moves)<len-1);
         water=all^effect(links,moves);
+        // Reserve both crossings for play. Keep the same geometry and RNG stream as 8.0.
+        // If the two solutions are complements, the nearer one is at most floor(len/2) away.
+        int separation=Integer.bitCount(advice(links,phaseMask(0)^phaseMask(1)));
+        int minimum=min((len+1)/2,len-(separation+1)/2);
+        for(int attempt=0;attempt<=all;attempt++){
+            int a=Integer.bitCount(advice(links,water^phaseMask(0)));
+            int b=Integer.bitCount(advice(links,water^phaseMask(1)));
+            if(min(a,b)>=minimum)break;
+            water=(water+1)&all;
+        }
         do{moves=1+rng.nextInt(all);}while(Integer.bitCount(moves)<len-1);
         glass=goalMask^effect(coupling,moves);
         if(glass==goalMask)throw new AssertionError();
@@ -190,7 +202,7 @@ final class Weave {
     void resetPosition(){
         g.x=g.cx(checkpoint);g.y=g.cy(checkpoint);g.pitch=.01;
         for(int i=0;i<4;i++)if(g.wall[checkpoint+d[i]]==0){g.yaw=(i-1)*PI/2;break;}
-        previous=checkpoint;cord.clear();up=false;lift=0;g.seen[checkpoint]=true;
+        previous=checkpoint;bank=-1;if(!bit(passed,STAR))cord.clear();up=false;lift=0;g.seen[checkpoint]=true;
     }
     void updateWater(){
         probes.clear();echoDist=-1;signal=0;
@@ -201,6 +213,7 @@ final class Weave {
         probes.clear();echoDist=-1;signal=0;
         passed|=1<<k;g.count=Integer.bitCount(passed);g.wall[gate[k]]=0;
         checkpoint=g.cell();g.hp=3;g.sound(4);tip=0;
+        refreshBeam();
         g.say(name[k]+(g.count>=need?"   ·   星门已开":"   ·   "+(g.count)+" / "+need));
     }
     boolean trace(){
@@ -221,7 +234,34 @@ final class Weave {
         if(beam.get(beam.size()-1)!=c)beam.add(c);
         return false;
     }
+    // The first two pontoons share a counterweight. Either bank can be visited first.
+    int phaseMask(int index){return all^(1<<(1-index));}
+    int activeBridge(){return water==phaseMask(0)?0:water==phaseMask(1)?1:-1;}
+    int nextBridge(){
+        int i=activeBridge();
+        if(i>=0&&!bit(crossed,i))return i;
+        return crossed==1?1:0;
+    }
+    void refreshBeam(){
+        boolean on=trace();
+        if(on&&!linked&&!bit(passed,LIGHT))g.say(shade<0?"光路已接通   ·   在日或月留影":shade==source?"光路已通   ·   去月端合光":"光路已通   ·   去日端合光");
+        linked=on;
+    }
+    int nextStar(){return (at(star,origin)+starsTouched())%len;}
     void enter(int c){
+        int i=activeBridge();
+        if(!bit(passed,TIDE)&&i>=0){
+            if(c==bridge[i])bank=previous;
+            if(previous==bridge[i]&&bank>=0){
+                if(c!=bank&&!bit(crossed,i)){
+                    crossed|=1<<i;
+                    if(crossed==3){
+                        water=all;updateWater();finish(TIDE);
+                    }else{g.say("一岸已铭   ·   对调 1、2 号桥");g.sound(6);}
+                }
+                bank=-1;
+            }
+        }
         if(!cord.isEmpty()&&!bit(passed,STAR)){
             int k=cord.size();
             if(k>=2&&c==cord.get(k-2))cord.remove(k-1);
@@ -229,11 +269,22 @@ final class Weave {
                 cord.add(c);finish(STAR);
             }else if(cord.contains(c)){
                 cord.clear();g.say("星线相交   ·   重新起笔");g.sound(2);
+            }else if(at(star,c)>=0&&c!=star[nextStar()]){
+                g.say("星序有误   ·   退回或 R 收线");cord.add(c);
             }else cord.add(c);
         }
         previous=c;hint=0;tip=0;
     }
-    int starsTouched(){int count=0;for(int c:star)if(cord.contains(c))count++;return count;}
+    int starsTouched(){
+        if(cord.isEmpty())return 0;
+        int first=at(star,origin),count=0;
+        for(int c:cord){
+            int k=at(star,c);if(k<0)continue;
+            if(k!=(first+count)%len)break;
+            if(++count==len)break;
+        }
+        return count;
+    }
     int family(int c){
         if(at(star,c)>=0)return STAR;
         if(at(valve,c)>=0||at(bridge,c)>=0)return TIDE;
@@ -277,13 +328,19 @@ final class Weave {
         if(at(star,c)>=0){
             if(cord.isEmpty()){cord.add(c);origin=c;g.sound(6);}
             else g.say("沿新路回到起点");
+        }else if(c==source||c==receiver){
+            if(shade==c){shade=-1;g.say("残影已收回");}
+            else if(shade<0){shade=c;g.sound(6);g.say("残影已留   ·   到另一端合光");}
+            else if(linked)finish(LIGHT);
+            else g.say("残影仍在   ·   先接通光路");
         }else if(j>=0){
             water^=links[j];updateWater();g.sound(3);
-            if(water==all)finish(TIDE);
-            if(trace())finish(LIGHT);
+            bank=-1;
+            if(activeBridge()>=0)g.say("渡桥 "+(activeBridge()+1)+"   ·   走到对岸");
+            refreshBeam();
         }else if(m>=0){
             glass^=coupling[m];g.sound(7);
-            if(trace())finish(LIGHT);
+            refreshBeam();
         }
     }
     void reset(){
@@ -310,6 +367,7 @@ final class Weave {
     }
     void state(double[] f){
         f[90]=lift;f[91]=-1;f[10]=g.count>=need?1:0;
+        f[79]=shade;f[80]=linked?1:0;f[81]=activeBridge();f[82]=crossed;
         f[92]=len;f[93]=mid;f[94]=passed;f[95]=water;f[96]=glass;f[97]=source;f[98]=receiver;
         f[99]=found?tower:-1;f[100]=azimuth();f[101]=signal;f[102]=echoAt;f[103]=echoDir;
         for(int j=0;j<len;j++){
@@ -341,9 +399,11 @@ final class Weave {
     String advice(){
         if(bit(passed,selected))return "已点亮   ·   由同色门进入中心";
         return switch(selected){
-            case STAR -> new String[]{"从任意金星按 F 起笔，穿过全部金星再回起点","走过的路不能交叉，原路退一步可以撤销","地图中的金色虚线是一条可行闭环"}[hint-1];
-            case TIDE -> new String[]{"水轮会同时改变几座蓝桥，让它们全部升起","按地图里的编号推算，同一座桥翻转两次会复原","仍需转动的水轮   "+list(advice(links,water^all))}[hint-1];
-            case LIGHT -> new String[]{"把光从日轮折向月轮，观察地图里的紫色光路","镜片沿斜线折光，注意联动镜号","仍需转动的镜面   "+list(advice(coupling,glass^goalMask))}[hint-1];
+            case STAR -> new String[]{"任意星起笔，按编号递增，末星后接 1","沿原路退回能撤销，闭环不能自交","顺金色虚线，按星序绕回起点"}[hint-1];
+            case TIDE -> water==phaseMask(nextBridge())?"从一岸走到另一岸   ·   "+(nextBridge()+1)+" 号桥":
+                new String[]{"1、2 号桥一升一沉，其余全升，分别渡过两桥","升起除 "+(2-nextBridge())+" 号以外的桥，再穿过 "+(nextBridge()+1)+" 号桥","依次转动水轮   "+list(advice(links,water^phaseMask(nextBridge())))}[hint-1];
+            case LIGHT -> linked?(shade<0?"在日或月按 F 留影":"去"+(shade==source?"月":"日")+"端按 F 合光"):
+                new String[]{"日月两端需要同时有人，F 可留影","斜镜会带动相邻镜，沿光路观察","仍需转动的镜面   "+list(advice(coupling,glass^goalMask))}[hint-1];
             default -> found?"登台后侧移让双环同心，面向圆心按 F":new String[]{"挥剑听回声，数字是沿通路到钟台的格数","在路口试探几步，距离变小就继续","绿点标出钟台，近身挥剑后按 F 登高"}[hint-1];
         };
     }
@@ -394,9 +454,16 @@ final class Weave {
                 int c=k==STAR?star[j]:k==TIDE?valve[j]:mirror[j],px=x+c%n*step,py=y+c/n*step;
                 if(!large&&!g.seen[c])continue;
                 if(large){a.setColor(MazeGame.DARK);a.fillOval(px-9,py-9,18,18);}
-                glyph(a,k,px,py,large?8:3);
-                if(k==STAR&&cord.contains(c)){a.setColor(Color.WHITE);a.fillOval(px-2,py-2,4,4);}
-                if(large&&k!=STAR)g.label(a,""+(j+1),px,py+4,11,ink[k]);
+                if(large&&k==STAR){
+                    a.setColor(ink[STAR]);
+                    if(cord.contains(c))a.fillRoundRect(px-7,py-7,14,14,5,5);
+                    else a.drawRoundRect(px-7,py-7,14,14,5,5);
+                    g.label(a,""+(j+1),px,py+4,12,cord.contains(c)?MazeGame.DARK:ink[STAR]);
+                }else{
+                    glyph(a,k,px,py,large?8:3);
+                    if(k==STAR&&cord.contains(c)){a.setColor(Color.WHITE);a.fillOval(px-2,py-2,4,4);}
+                    if(large)g.label(a,""+(j+1),px,py+4,11,ink[k]);
+                }
             }
             int c=bridge[j],px=x+c%n*step,py=y+c/n*step;
             if(large||g.seen[c]){
@@ -406,6 +473,7 @@ final class Weave {
             }
         }
         if(large){
+            if(shade>=0){a.setColor(ink[LIGHT]);a.drawOval(x+shade%n*step-10,y+shade/n*step-10,20,20);}
             g.label(a,"日",x+source%n*step,y+source/n*step+6,15,ink[LIGHT]);
             g.label(a,"月",x+receiver%n*step,y+receiver/n*step+6,15,ink[LIGHT]);
         }
@@ -428,7 +496,9 @@ final class Weave {
                 g.label(a,bit(passed,i)?"已通":"·",1044,b,16,i==focus?MazeGame.GOLD:MazeGame.DIM);
             }
             g.thread(a,962,322,163);
-            g.label(a,new String[]{"连起全部金星，回到起点","圆为水轮，方为桥。升起全部蓝桥","转镜折光，由日入月","挥剑测距，循声登台"}[focus],964,361,16,ink[focus]);
+            g.label(a,new String[]{"按星序闭环   1 → "+len+" → 1","双桥一升一沉，其余全升","日月留影   ·   接通光路","挥剑测距，循声登台"}[focus],964,355,16,ink[focus]);
+            if(focus==TIDE)g.label(a,"桥 1 "+(bit(crossed,0)?"已渡":"未渡")+"   桥 2 "+(bit(crossed,1)?"已渡":"未渡")+"    圆为轮 · 方为桥",963,534,15,ink[TIDE]);
+            if(focus==LIGHT)g.label(a,(shade<0?"未留影":shade==source?"日端留影":"月端留影")+(linked?"   ·   光路已通":"   ·   光路未通"),963,534,15,ink[LIGHT]);
             if(focus==TIDE||focus==LIGHT)for(int j=0;j<len;j++){
                 String status=focus==TIDE?(bit(water,j)?"升":"沉"):(bit(glass,j)?"＼":"／");
                 g.label(a,(j+1)+"   "+status+"    →    "+list(focus==TIDE?links[j]:coupling[j]),961,396+j*28,15,MazeGame.WHITE);
@@ -449,8 +519,10 @@ final class Weave {
         for(int i=0;i<4;i++){glyph(p,i,44+i*27,624,6);if(bit(passed,i))p.fillOval(42+i*27,622,5,5);}
         int c=g.cell(),i=at(valve,c),j=at(mirror,c);
         String s="";
-        if(age<7)s="点亮任意"+(need==2?"两":"三")+"印，返回中心    ·    M  地图";
-        if(at(star,c)>=0&&!bit(passed,STAR))s=cord.isEmpty()?"F   织星起笔":"织星   "+starsTouched()+" / "+len;
+        if(age<7)s=(need==2?"任选两印":"集齐四印")+"，返回中心    ·    M  地图";
+        if(at(star,c)>=0&&!bit(passed,STAR))s=cord.isEmpty()?"F   织星起笔   ·   "+(at(star,c)+1):"织星   "+starsTouched()+" / "+len+"    下一星 "+(nextStar()+1);
+        if((c==source||c==receiver)&&!bit(passed,LIGHT))s=shade<0?"F   留影":shade==c?"F   收回残影":linked?"F   合光":"光路未通";
+        if(at(bridge,c)>=0&&!bit(passed,TIDE))s=activeBridge()>=0&&c==bridge[activeBridge()]?"渡至对岸":"双桥一升一沉，其余全升";
         if(i>=0&&!bit(passed,TIDE))s="F   水轮 "+(i+1)+"    →    "+list(links[i]);
         if(j>=0&&!bit(passed,LIGHT))s="F   转镜 "+(j+1)+"    →    "+list(coupling[j]);
         if(signal>0&&!found)s="上次钟声   "+echoDist+" 格";

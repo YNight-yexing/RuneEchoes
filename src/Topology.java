@@ -6,6 +6,12 @@ class Topology extends MazeGame{
    int min=999,max=0,loop=999,ml=0;
    for(int i=0;i<300;i++){
     begin(l,DEMO+i);
+    int separation=Integer.bitCount(weave.advice(weave.links,3));
+    for(int j=0;j<2;j++){
+     int moves=weave.advice(weave.links,weave.water^weave.phaseMask(j));
+     int best=weave.len-(separation+1)/2;
+     if(Integer.bitCount(moves)<Math.min(best,(weave.len+1)/2)||moves==0)throw new AssertionError("initial tide "+seed);
+    }
     if(weave.trace())throw new AssertionError("already solved "+seed);
     for(int c:weave.bridge)wall[c]=1;
     int[] d=bfs(start,false);
