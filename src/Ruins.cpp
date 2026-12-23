@@ -28,8 +28,9 @@ void move(V p){glTranslated(p.x,p.y,p.z);}
 void rot(double d,double x,double y,double z){glRotated(d,x,y,z);}
 void tex(int id){if(Bake::current){Bake::current->material=id;return;}if(id){glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,id);}else glDisable(GL_TEXTURE_2D);}
 HWND windowGL;HDC dc;HGLRC rc;GLUquadric* quad;
-int N,mapGrid[1024],sites[4],W=0,B=0;
-GLuint lists[1024];int age[1024],frame;
+bool campaign=false;int pit[1600];
+int N,mapGrid[1600],sites[4],W=0,B=0;
+GLuint lists[1600];int age[1600],frame;
 double now,camX,camY,dir,tilt;
 struct Light{V p,c;};vector<Light> lamps;
 mt19937 gen;
@@ -212,6 +213,23 @@ void masonry(int i,int k){
 void cellMesh(int i){
  gen.seed(i*7531+47);nearLights.clear();
  for(auto l:lamps)if((center(i)-l.p).len()<2.6)nearLights.push_back(l);
+ if(campaign&&pit[i]>0){
+  V p=center(i);tex(0);glBegin(GL_QUADS);
+  for(int k=0;k<4;k++){
+   V a=axis(k)*.5,b=axis(k+1)*.5;
+   col(k%2?V{.026,.127,.157}:V{.018,.192,.223});v(p+a+b-Z*.5);
+  }glEnd();
+  for(int k=0;k<4;k++){
+   int adj=i+shift(k);
+   if(mapGrid[adj])masonry(i,k);
+   if(pit[adj]<=0){
+    V a=p+axis(k)*.5,b=axis(k+1)*.5;
+    tex(7);col({.38,.43,.48});glBegin(GL_QUADS);
+    uv(a+b,0,0);uv(a-b,2,0);uv(a-b-Z*.53,2,2);uv(a+b-Z*.53,0,2);glEnd();
+   }
+  }
+  tex(0);return;
+ }
 // Shared, jittered slab corners keep a continuous substrate. Each face has
 // its own worn bevel, slight lean and variation in height.
  tex(0);col({.027,.029,.033});glBegin(GL_QUADS);
@@ -242,7 +260,7 @@ void cellMesh(int i){
  }
  for(int k=0;k<4;k++)if(mapGrid[i+shift(k)])masonry(i,k);
  tex(0);
- for(int r=0;r<3;r++)for(int a:{-1,1})for(int b:{-1,1}){
+ if(!campaign)for(int r=0;r<3;r++)for(int a:{-1,1})for(int b:{-1,1}){
   if(i==sites[r]+a+b*N)pier(center(i)+V{.254*a,.254*b,0},0);
  }
  for(int j=0;j<9;j++){
@@ -573,6 +591,7 @@ void sword(double pulse,double sway){
  glPopMatrix();
 }
 #include "Well.h"
+#include "Labyrinth.h"
 extern "C" {
 JNIEXPORT void JNICALL Java_MazeGame_ime(JNIEnv*,jclass){
  HWND f=GetForegroundWindow();DWORD pid=0;GetWindowThreadProcessId(f,&pid);
@@ -619,7 +638,10 @@ JNIEXPORT void JNICALL Java_MazeGame_texture(JNIEnv* e,jclass,jint id,jint w,jin
 }
 JNIEXPORT void JNICALL Java_MazeGame_layout3D(JNIEnv* e,jclass,jint n,jintArray m,jintArray a){
  for(auto &l:lists)if(l){glDeleteLists(l,1);l=0;}
+ campaign=e->GetArrayLength(a)==4+n*n;
+ if(campaign)e->GetIntArrayRegion(a,4,n*n,pit);
  N=n;e->GetIntArrayRegion(m,0,n*n,mapGrid);e->GetIntArrayRegion(a,0,4,sites);
+ if(campaign)for(int i=0;i<n*n;i++)if(pit[i]<0)mapGrid[i]=0;
  double az=(mapGrid[N+2]?pi/2:0)+.185;
  moon=V{cos(az),sin(az),.735}.unit();
  lamps.clear();
@@ -653,7 +675,8 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   glCallList(lists[i]);
  }
  for(auto l:lamps)if(l.c.x>1&&(l.p-V{camX,camY,0}).len()<6)aura(l.p,.168,fire*.72);
- for(int i=0;i<4;i++){
+ if(campaign)for(int j=0;j<int(f[91]);j++)drawChamber(f+92+j*12,f[180+j]);
+ for(int i=campaign?3:0;i<4;i++){
   if((center(sites[i])-V{camX,camY,0}).len()>7)continue;
   if(i<3)seals(i,f);
   shadow(center(sites[i]),.36);glPushMatrix();move(center(sites[i]));

@@ -1,10 +1,16 @@
-﻿深廊 · 符文回响    6.1
-Windows x64
+﻿深廊 · 符文回响    7.0    Windows x64
 
-完整解压后运行 RuneEchoes.exe，优先请求高性能 GPU。游戏中按 F3 查看帧率、渲染尺寸和显卡。若启动失败，可用 RuneEchoes-compat.exe。保留 app 和 runtime 文件夹。
-方向键选择，回车确认，Esc 返回。游戏中按 Esc 查看操作。
-沉钟井按 H 逐级提示。三庭遗迹可选难度和种子。退出不保存。
+完整解压，运行 RuneEchoes.exe。保留 app 和 runtime。兼容启动器为 RuneEchoes-compat.exe。
+第一项「深廊迷宫」为新主线。轻松 5 庭，标准 6 庭，困难 7 庭。地图、朝向、支路和部分机关参数由种子决定。
+「沉钟井」和「旧三庭」保留原来玩法。
 
-源码位于 src。重编译需要 JDK 21、MinGW-w64 与 PowerShell 7。
-设置 JAVA_HOME，把 g++ 加入 PATH，关闭游戏后运行 src/build.ps1。
+WASD 移动，Shift 冲刺，鼠标环视。左键挥剑、回响，F 交互。
+新迷宫按 H 逐级提示，R 复位当前未通过的机关，M 切换地图，金色门楣指向出口。
+每穿过一座机关庭后的门廊会恢复生命并记录重生点，进入星门自动通关。退出后不保存。
+Esc 暂停，F3 性能信息，F11 全屏，B 步伐起伏。
 
+src 包含 Java 逻辑与 C++ 渲染。重编译需要 JDK 21、MinGW-w64 与 PowerShell 7。
+设置 JAVA_HOME，把 g++ 和 windres 加入 PATH，退出游戏后运行 src/build.ps1。
+在 src 目录可运行以下测试，会在当前目录生成实机截图。
+javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java CampaignTest.java
+../runtime/bin/java -cp "../app/RuneEchoes.jar;." CampaignTest

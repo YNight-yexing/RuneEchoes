@@ -22,7 +22,7 @@ class Walk extends MazeGame {
   ImageIO.write(im,"png",new File(System.getProperty("shots","."),name+".png"));setSize(960,540);
  }
  void run()throws Exception{
-  shot("wmenu",0,0);buttons.stream().filter(b->b.area().contains(284,380)).findFirst().orElseThrow().action().run();
+  shot("wmenu",0,0);buttons.stream().filter(b->b.area().contains(284,424)).findFirst().orElseThrow().action().run();
   ok(well!=null);tap(VK_M);tap(VK_H);shot("wmap",0,0);tap(VK_M);tap(VK_ESCAPE);ok(mode==Mode.PAUSE);shot("wpause",0,0);tap(VK_ESCAPE);ok(mode==Mode.PLAY);well.hintTime=0;waitFor(10);shot("wa",-PI/2,-.18);go(6,11.55);ok(!well.step(6,10));
   fire();waitFor(1.7);ok(well.awake);go(3.2,10.65);go(3.2,8.94);go(6,8.94);
   shot("wb",-PI/2,.14);tap(VK_E);ok(!well.reversed);tap(VK_F);waitFor(1);ok(well.moving());tap(VK_F);waitFor(2.2);ok(well.water==1);tap(VK_F);waitFor(3.2);ok(well.water==0);tap(VK_F);waitFor(3.2);ok(well.water==1);
@@ -36,6 +36,7 @@ class Walk extends MazeGame {
  }
  public static void main(String[]args){try{new Walk().run();}catch(Exception e){throw new RuntimeException(e);}}
 }
+
 
 
 
