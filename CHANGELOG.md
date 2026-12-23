@@ -1,5 +1,14 @@
 # 版本记录
 
+### [12.0 · 星序与计时](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v12.0)
+
+织星途中持续显示下一星编号，集齐后提示起点。新增累计分钟计时器，优化升降时的远景缓存。发行包 Guides 目录附四篇离线实机图解和建模清单。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v12.0/RuneEchoes-12.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v12.0)
+
+SHA-256  
+**e1627293fbe26dc7dd75b97a4bef0d02ba1d59ad7649e921504b4e5b4511abf3**
+
 ### [11.0 · 星海群山](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v11.0)
 
 补齐高架低视角的天空黑带。加入三层远山、云海、立体月球与缓慢流动的极光，使用 AI 生成的银河、月面和岩层材质。保留转桥与四印解谜。

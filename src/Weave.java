@@ -324,6 +324,12 @@ final class Weave {
         linked=on;
     }
     int nextStar(){return (at(star,origin)+starsTouched())%len;}
+    String starGuide(){
+        if(cord.isEmpty()||bit(passed,STAR))return "";
+        int n=starsTouched(),visited=0;
+        for(int c:star)if(cord.contains(c))visited++;
+        return (visited>n?"退回错星   ·   ":"")+(n==len?"回到起点 ":"下一星 ")+(nextStar()+1)+" 号";
+    }
     void enter(int c){
         int i=activeBridge();
         if(!bit(passed,TIDE)&&i>=0){
@@ -406,7 +412,7 @@ final class Weave {
         int j=at(valve,c),m=at(mirror,c);
         if(at(star,c)>=0){
             if(cord.isEmpty()){cord.add(c);origin=c;g.sound(6);}
-            else g.say("沿新路回到起点");
+            else g.notice=0;
         }else if(c==source||c==receiver){
             if(shade==c){shade=-1;g.say("残影已收回");}
             else if(shade<0){shade=c;g.sound(6);g.say("残影已留   ·   到另一端合光");}
@@ -629,6 +635,13 @@ final class Weave {
     void line(Graphics2D p,int a,int b,int x,int y,int s){p.drawLine(x+a%n*s,y+a/n*s,x+b%n*s,y+b/n*s);}
     void hud(Graphics2D p){
         if(g.mapMode!=2)map(p);
+        String next=starGuide();
+        p.setColor(new Color(2,10,19,185));p.fillRoundRect(24,22,104,34,14,14);
+        g.label(p,g.clockText(),76,45,19,MazeGame.WHITE);
+        if(!next.isEmpty()){
+            p.setColor(new Color(2,10,19,185));p.fillRoundRect(24,62,222,32,14,14);
+            g.label(p,next,135,84,16,ink[STAR]);
+        }
         if(g.mapMode==1){if(tip>0)g.flashText(p,advice(),683,1);return;}
         p.setColor(MazeGame.WHITE);p.fillOval(638,358,4,4);
         for(int i=0;i<3;i++)g.star(p,43+30*i,666,10,i<g.hp?new Color(0xffb6a3):MazeGame.DIM);
@@ -636,7 +649,7 @@ final class Weave {
         int c=g.cell(),i=at(valve,c),j=at(mirror,c);
         String s="";
         if(age<7)s=(need==2?"任选两印":"集齐四印")+"，返回中心    ·    M  地图";
-        if(at(star,c)>=0&&!bit(passed,STAR))s=cord.isEmpty()?"F   织星起笔   ·   "+(at(star,c)+1):"织星   "+starsTouched()+" / "+len+"    下一星 "+(nextStar()+1);
+        if(at(star,c)>=0&&!bit(passed,STAR))s=cord.isEmpty()?"F   织星起笔   ·   "+(at(star,c)+1):"织星   "+starsTouched()+" / "+len;
         if((c==source||c==receiver)&&!bit(passed,LIGHT))s=shade<0?"F   留影":shade==c?"F   收回残影":linked?"F   合光":"光路未通";
         if(at(bridge,c)>=0&&!bit(passed,TIDE))s=activeBridge()>=0&&c==bridge[activeBridge()]?"渡至对岸":"双桥一升一沉，其余全升";
         if(i>=0&&!bit(passed,TIDE))s="F   水轮 "+(i+1)+"    →    "+list(links[i]);

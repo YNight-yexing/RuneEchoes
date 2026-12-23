@@ -31,6 +31,7 @@ HWND windowGL;HDC dc;HGLRC rc;GLUquadric* quad;
 bool campaign=false;int pit[1600];
 int N,mapGrid[1600],sites[4],W=0,B=0;
 GLuint lists[1600];int age[1600],frame;
+GLuint distant[1600]={};
 double now,camX,camY,dir,tilt;
 struct Light{V p,c;};vector<Light> lamps;
 mt19937 gen;
@@ -558,6 +559,7 @@ JNIEXPORT void JNICALL Java_MazeGame_texture(JNIEnv* e,jclass,jint id,jint w,jin
 }
 JNIEXPORT void JNICALL Java_MazeGame_layout3D(JNIEnv* e,jclass,jint n,jintArray m,jintArray a){
  for(auto &l:lists)if(l){glDeleteLists(l,1);l=0;}
+ for(auto &l:distant)if(l){glDeleteLists(l,1);l=0;}
  for(auto &cell:impactFaces)for(auto &face:cell)face.clear();
  campaign=e->GetArrayLength(a)==4+n*n;
  if(campaign)e->GetIntArrayRegion(a,4,n*n,pit);
@@ -591,13 +593,20 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   for(double dx:{-.47,0.,.47})for(double dy:{-.47,0.,.47})
     if(!show&&visible({camX,camY,.25},center(i)+V{dx,dy,.25}))show=true;
   if(!show)continue;
-  if(f[90]>1.15&&delta.len()>4.8&&!lists[i]){
+  // Never build a detailed brick mesh just because the rising camera clears a wall.
+  if(f[90]>.02&&(!lists[i]||delta.len()>4.8)){
+   if(!distant[i]){
+   distant[i]=glGenLists(1);glNewList(distant[i],GL_COMPILE);
    V p=center(i);
    if(pit[i]!=-2)slab(p.x-.5,p.y-.5,p.x+.5,p.y+.5,0,0,.03,stone*.37);
    for(int k=0;k<4;k++)if(mapGrid[i+shift(k)]){
     V a=p+axis(k)*.5,b=axis(k+1)*.5;
     tex(7);face(a+b,a-b,a-b+Z*H,a+b+Z*H,3,4,stone*.51);
    }
+   glEndList();
+   }
+   glCallList(distant[i]);
+   if(lists[i])age[i]=frame;
    continue;
   }
   age[i]=frame;

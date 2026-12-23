@@ -23,6 +23,11 @@ public class MazeGame extends JPanel {
     boolean[] seen;
     Guard[] guards;
     double x,y,yaw,pitch,elapsed,inv,hurt,pulse,notice;
+    double gameSeconds;
+    String clockText(){
+        int s=(int)gameSeconds;
+        return String.format(Locale.ROOT,"%02d:%02d",s/60,s%60);
+    }
     String message="";
     Set<Integer> keys=new HashSet<>();
     Robot robot;
@@ -70,7 +75,7 @@ public class MazeGame extends JPanel {
     void begin(int difficulty,long value){
         weave=null;
         level=difficulty;seed=value;rng=new Random(seed);
-        dirty=true;mapMode=count=0;elapsed=notice=hurt=pulse=bounce=spark=0;
+        dirty=true;mapMode=count=0;gameSeconds=elapsed=notice=hurt=pulse=bounce=spark=0;
         weave=new Weave(this);respawn();change(Mode.PLAY);
     }
     void respawn(){
@@ -138,6 +143,7 @@ public class MazeGame extends JPanel {
     void tick(double dt){
         if(mode==Mode.PLAY&&weave!=null&&mapMode==1){weave.tip-=dt;return;}
         if(mode!=Mode.PLAY)return;
+        gameSeconds+=dt;dt=min(.05,dt);
         elapsed+=dt;inv-=dt;hurt-=dt;pulse-=dt;notice-=dt;
         yaw+=(key(VK_RIGHT)-key(VK_LEFT))*dt*2;
         double u=key(VK_W)-key(VK_S),v=key(VK_D)-key(VK_A);
@@ -418,7 +424,7 @@ public class MazeGame extends JPanel {
         int x=282;
         boolean win=mode==Mode.WIN;
         crest(g,x,125,.9);print(g,win?"星门彼岸":"暂 停",x,229,45,PEARL);
-        label(g,"深廊迷宫"+"     "+String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),x,275,16,GOLD);
+        label(g,"深廊迷宫     "+clockText(),x,275,16,GOLD);
         int y=355;
         if(!win){
             label(g,"H   提示",x,652,16,MIST);
@@ -444,7 +450,7 @@ public class MazeGame extends JPanel {
             g.drawImage(art.menu,(w-a)/2,(h-b)/2,a,b,null);
         }else{
             if(!test&&mode==Mode.PLAY&&!pending){
-                long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));previous=now;
+                long now=System.nanoTime();tick((now-previous)*1e-9);previous=now;
             }
             if(mode==Mode.PLAY||screen==null||dirty)render();
             if(screen!=null)g.drawImage(screen,0,0,w,h,null);
@@ -587,7 +593,7 @@ public class MazeGame extends JPanel {
         previous=System.nanoTime();
         timer=new javax.swing.Timer(16,e->{
             if(mode==Mode.PLAY)return;
-            long now=System.nanoTime();tick(min(.05,(now-previous)*1e-9));if((mode==Mode.MENU||mode==Mode.PAUSE||mode==Mode.WIN||mode==Mode.GUIDE)&&now-lastMenuFrame>33000000){lastMenuFrame=now;repaint();}previous=now;
+            long now=System.nanoTime();tick((now-previous)*1e-9);if((mode==Mode.MENU||mode==Mode.PAUSE||mode==Mode.WIN||mode==Mode.GUIDE)&&now-lastMenuFrame>33000000){lastMenuFrame=now;repaint();}previous=now;
         });
     }
     public static void main(String[] args){
@@ -608,4 +614,5 @@ public class MazeGame extends JPanel {
         });
     }
 }
+
 

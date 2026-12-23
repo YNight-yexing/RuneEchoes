@@ -57,6 +57,7 @@ class WeaveTest extends Walk{
   Weave m=weave;
   if(k==0){
    travel(m.star[(int)(seed%m.len)]);tap(VK_F);
+   tap(VK_F);ok(m.starGuide().startsWith("下一星")&&notice==0);
    int p=0;while(m.circuit[p]!=cell())p++;
    int length=m.circuit.length;
    // Visit the wrong star first. Reverse each step and resume from the same origin.
@@ -71,7 +72,10 @@ class WeaveTest extends Walk{
    ok(m.cord.size()==1);
    for(int i=1;i<=m.circuit.length;i++){
     int c=m.circuit[(p+i)%m.circuit.length];go(cx(c),cy(c));
-    if(i==m.circuit.length-1&&pictures){tap(VK_M);snap("trail",yaw,0);tap(VK_M);}
+    if(i==m.circuit.length-1){
+     ok(m.starGuide().equals("回到起点 "+(m.at(m.star,m.origin)+1)+" 号"));
+     if(pictures){tap(VK_M);snap("trail",yaw,0);tap(VK_M);}
+    }
    }
   }else if(k==3){
    travel(m.tower);fire();ok(m.found);tap(VK_F);waitFor(2.2);
@@ -115,6 +119,9 @@ class WeaveTest extends Walk{
  }
  void simulate()throws Exception{
   shot("main",0,0);ok(buttons.size()==3);tap(VK_ENTER);shot("levels",0,0);tap(VK_ENTER);ok(weave!=null);
+  tick(3601);ok(clockText().equals("60:01"));tap(VK_M);tick(5);ok(clockText().equals("60:01"));tap(VK_M);
+  tap(VK_ESCAPE);tick(5);ok(clockText().equals("60:01"));tap(VK_ESCAPE);
+  begin(0,DEMO);ok(clockText().equals("00:00"));
   for(int l=0;l<3;l++){
    for(int j=0;j<24;j++){
     begin(l,DEMO+j);
