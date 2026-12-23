@@ -1,5 +1,14 @@
 # 版本记录
 
+### [8.0 · 深廊迷宫](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v8.0)
+
+重建带环路的随机迷宫。织星、潮汐、折光和寻钟可交叉推进，保留前三种模式。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v8.0/RuneEchoes-8.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v8.0)
+
+SHA-256  
+`a3897ab7765fe26630fb5c803342ed5a247b6f026823fa0b11dbcf3738f6462c`
+
 ### [7.0 · 七庭回廊](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v7.0)
 
 按种子生成连续机关庭院，增加复位、提示和重生点。

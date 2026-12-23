@@ -1,16 +1,23 @@
-﻿深廊 · 符文回响    7.0    Windows x64
+﻿深廊 · 符文回响    8.0    Windows x64
 
 完整解压，运行 RuneEchoes.exe。保留 app 和 runtime。兼容启动器为 RuneEchoes-compat.exe。
-第一项「深廊迷宫」为新主线。轻松 5 庭，标准 6 庭，困难 7 庭。地图、朝向、支路和部分机关参数由种子决定。
-「沉钟井」和「旧三庭」保留原来玩法。
+第一项「深廊迷宫」为新版主线。「沉钟井」「七庭回廊」「旧三庭」可单独进入。
 
-WASD 移动，Shift 冲刺，鼠标环视。左键挥剑、回响，F 交互。
-新迷宫按 H 逐级提示，R 复位当前未通过的机关，M 切换地图，金色门楣指向出口。
-每穿过一座机关庭后的门廊会恢复生命并记录重生点，进入星门自动通关。退出后不保存。
+四条谜线可穿插推进。轻松、标准任选两条，困难任选三条。每完成一条就会打开对应方向的门，恢复生命并记录重生点。集齐所需印记后，从已开的门走到地图中央的星门。退出后不保存。
+
+WASD 移动，Shift 冲刺，鼠标环视，左键挥剑并探测钟声，站上机关按 F 操作。
+M 地图，方向键左右切换谜线，H 逐级提示。R 撤回未完成的星线或降下钟台。
 Esc 暂停，F3 性能信息，F11 全屏，B 步伐起伏。
+
+织星    从任意星点起线，经过所有星点后绕回原点。沿原路退一步可撤销一步。
+潮汐    观察阀门联动，让所有水桥同时升起。桥下沉时仍有远路可走。
+折光    用镜阵把日光送到月端。标准与困难中，一面镜子可能带动另一面。
+寻钟    回声按可走的路程计数。地图记录最近六次不同位置的测距，通路改变时清空。找到钟台后登高，在台上横移，瞄准双环后按 F。
 
 src 包含 Java 逻辑与 C++ 渲染。重编译需要 JDK 21、MinGW-w64 与 PowerShell 7。
 设置 JAVA_HOME，把 g++ 和 windres 加入 PATH，退出游戏后运行 src/build.ps1。
-在 src 目录可运行以下测试，会在当前目录生成实机截图。
-javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java CampaignTest.java
+在 src 目录可运行以下测试，会在当前目录生成截图。
+javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java WeaveTest.java Topology.java CampaignTest.java
+../runtime/bin/java -cp "../app/RuneEchoes.jar;." Topology
+../runtime/bin/java -cp "../app/RuneEchoes.jar;." WeaveTest
 ../runtime/bin/java -cp "../app/RuneEchoes.jar;." CampaignTest

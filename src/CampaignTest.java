@@ -56,7 +56,7 @@ class CampaignTest extends Walk {
   local(0,-4);
  }
  void testCampaign()throws Exception{
-  shot("menu",0,0);tap(VK_ENTER);shot("choice",0,0);tap(VK_ENTER);
+  shot("menu",0,0);tap(VK_DOWN);tap(VK_DOWN);tap(VK_ENTER);shot("choice",0,0);tap(VK_ENTER);
   if(maze==null||legacy)throw new AssertionError("Main menu");
   for(int level=0;level<3;level++){
    begin(level,DEMO);r=maze.rooms[0];
@@ -110,6 +110,7 @@ class CampaignTest extends Walk {
  }
  public static void main(String[] args){try{new CampaignTest().testCampaign();}catch(Exception e){throw new RuntimeException(e);}}
 }
+
 
 
 

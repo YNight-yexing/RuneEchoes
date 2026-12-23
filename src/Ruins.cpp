@@ -213,7 +213,7 @@ void masonry(int i,int k){
 void cellMesh(int i){
  gen.seed(i*7531+47);nearLights.clear();
  for(auto l:lamps)if((center(i)-l.p).len()<2.6)nearLights.push_back(l);
- if(campaign&&pit[i]>0){
+ if(campaign&&(pit[i]>0||pit[i]==-2)){
   V p=center(i);tex(0);glBegin(GL_QUADS);
   for(int k=0;k<4;k++){
    V a=axis(k)*.5,b=axis(k+1)*.5;
@@ -222,7 +222,7 @@ void cellMesh(int i){
   for(int k=0;k<4;k++){
    int adj=i+shift(k);
    if(mapGrid[adj])masonry(i,k);
-   if(pit[adj]<=0){
+   if(pit[adj]<=0&&pit[adj]!=-2){
     V a=p+axis(k)*.5,b=axis(k+1)*.5;
     tex(7);col({.38,.43,.48});glBegin(GL_QUADS);
     uv(a+b,0,0);uv(a-b,2,0);uv(a-b-Z*.53,2,2);uv(a+b-Z*.53,0,2);glEnd();
@@ -592,6 +592,7 @@ void sword(double pulse,double sway){
 }
 #include "Well.h"
 #include "Labyrinth.h"
+#include "Weave.h"
 extern "C" {
 JNIEXPORT void JNICALL Java_MazeGame_ime(JNIEnv*,jclass){
  HWND f=GetForegroundWindow();DWORD pid=0;GetWindowThreadProcessId(f,&pid);
@@ -650,7 +651,7 @@ JNIEXPORT void JNICALL Java_MazeGame_layout3D(JNIEnv* e,jclass,jint n,jintArray 
  for(int i:sites)lamps.push_back({center(i)+Z*.4,{.12,.79,.93}});
 }
 JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,int w,int h,jdoubleArray params){
- double f[215]={};e->GetDoubleArrayRegion(params,0,e->GetArrayLength(params),f);
+ double f[1800]={};e->GetDoubleArrayRegion(params,0,min(1800,(int)e->GetArrayLength(params)),f);
  camX=f[0];camY=f[1];dir=f[2];tilt=f[3];now=f[4];
  glViewport(0,0,w,h);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
  glMatrixMode(GL_PROJECTION);glLoadIdentity();double edge=.0059;
@@ -660,13 +661,13 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
  double mat[]={right.x,up.x,-forward.x,0,right.y,up.y,-forward.y,0,0,up.z,-forward.z,0,0,0,0,1};
  glLoadMatrixd(mat);if(f[89])moon=V{.24,-1,.355}.unit();sky();glClear(GL_DEPTH_BUFFER_BIT);
  glTranslated(-camX,-camY,-.205-f[5]-f[90]);
- GLfloat haze[]={.04f,.073f,.11f,1};glFogfv(GL_FOG_COLOR,haze);glFogi(GL_FOG_MODE,GL_EXP2);glFogf(GL_FOG_DENSITY,.155);glEnable(GL_FOG);
+ GLfloat haze[]={.04f,.073f,.11f,1};glFogfv(GL_FOG_COLOR,haze);glFogi(GL_FOG_MODE,GL_EXP2);glFogf(GL_FOG_DENSITY,f[91]<0&&f[90]>.88?.11:.155);glEnable(GL_FOG);
  if(f[89])wellScene(f);else {
  frame++;
  for(int i=0;i<N*N;i++)if(!mapGrid[i]){
   V delta=center(i)-V{camX,camY,0};
   if(delta.len()>11||delta.dot(forward)<-1.6){if(lists[i]&&frame-age[i]>180){glDeleteLists(lists[i],1);lists[i]=0;}continue;}
-  bool show=delta.len()<2;
+  bool show=delta.len()<2||(f[91]<0&&f[90]>.93);
   for(double dx:{-.47,0.,.47})for(double dy:{-.47,0.,.47})
     if(!show&&visible({camX,camY,.25},center(i)+V{dx,dy,.25}))show=true;
   if(!show)continue;
@@ -675,7 +676,20 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   glCallList(lists[i]);
  }
  for(auto l:lamps)if(l.c.x>1&&(l.p-V{camX,camY,0}).len()<6)aura(l.p,.168,fire*.72);
- if(campaign)for(int j=0;j<int(f[91]);j++)drawChamber(f+92+j*12,f[180+j]);
+ if(campaign&&f[91]<0&&f[90]>.88){
+  // Cap walls which used to be open when viewed from the belfry.
+  tex(7);glBegin(GL_QUADS);
+  for(int i=0;i<N*N;i++)if(mapGrid[i]){
+   V p=center(i)+Z*(H-.042);
+   if(hypot(p.x-camX,p.y-camY)>13)continue;
+   col(stone*(.62+.09*sin(i*35.)));
+   uv(p+V{-.5,-.5,0},0,0);uv(p+V{.5,-.5,0},2,0);
+   uv(p+V{.5,.5,0},2,2);uv(p+V{-.5,.5,0},0,2);
+  }
+  glEnd();tex(0);
+ }
+ if(campaign&&f[91]<0)WeaveArt::draw(f);
+ else if(campaign)for(int j=0;j<int(f[91]);j++)drawChamber(f+92+j*12,f[180+j]);
  for(int i=campaign?3:0;i<4;i++){
   if((center(sites[i])-V{camX,camY,0}).len()>7)continue;
   if(i<3)seals(i,f);

@@ -1,0 +1,27 @@
+import java.util.*;
+class Topology extends MazeGame{
+ Topology(){super(true);}
+ void run(){
+  for(int l=0;l<3;l++){
+   int min=999,max=0,loop=999,ml=0;
+   for(int i=0;i<300;i++){
+    begin(l,DEMO+i);
+    if(weave.trace())throw new AssertionError("already solved "+seed);
+    for(int c:weave.bridge)wall[c]=1;
+    int[] d=bfs(start,false);
+    for(int j=0;j<wall.length;j++)if(wall[j]==0&&d[j]<0&&span(j,weave.mid)>1)throw new AssertionError(seed+" "+j);
+    int nodes=0,edges=0,branches=0;
+    for(int c=0;c<wall.length;c++)if(d[c]>=0){
+     nodes++;edges+=degree(c);if(degree(c)>=3)branches++;
+    }
+    int loops=edges/2-nodes+1;
+    if(loops!=weave.loops||d[weave.mid]>=0)throw new AssertionError("graph "+seed+" "+loops);
+    for(int mask=1;mask<=weave.all;mask++)
+     if(weave.advice(weave.links,mask)==0||weave.advice(weave.coupling,mask)==0)throw new AssertionError("locked "+seed);
+    min=Math.min(min,branches);max=Math.max(max,branches);loop=Math.min(loops,loop);ml=Math.max(ml,loops);
+   }
+   System.out.println(l+" branches "+min+"-"+max+" loops "+loop+"-"+ml);
+  }
+ }
+ public static void main(String[]args){new Topology().run();}
+}

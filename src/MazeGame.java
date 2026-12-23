@@ -36,6 +36,7 @@ public class MazeGame extends JPanel {
     double dist(int c){return hypot(cx(c)-x,cy(c)-y);}
     int degree(int c){int k=0;for(int d:dir)if(wall[c+d]==0)k++;return k;}
     boolean safe(int c){
+        if(weave!=null)return weave.safe(c);
         if(maze!=null)return maze.safe(c);
         if(c==start||room(c)>=0)return true;
         for(int s:sites)if(s==c)return true;
@@ -227,18 +228,22 @@ public class MazeGame extends JPanel {
     }
     Well well;
     Labyrinth maze;
+    Weave weave;
+    boolean archive;
     void startWell(){
+        weave=null;
         maze=null;
         lesson=-1;mapMode=0;elapsed=notice=hurt=pulse=bounce=0;
         dirty=false;well=new Well(this);change(Mode.PLAY);
     }
     boolean legacy;
     void begin(int difficulty,long value){
+        weave=null;
         maze=null;
         if(!legacy){
             well=null;level=difficulty;seed=value;rng=new Random(seed);
             lesson=-1;dirty=true;mapMode=count=0;elapsed=notice=hurt=pulse=bounce=spark=0;
-            maze=new Labyrinth(this);respawn();change(Mode.PLAY);return;
+            if(archive)maze=new Labyrinth(this);else weave=new Weave(this);respawn();change(Mode.PLAY);return;
         }
         well=null;
         seed=value;level=difficulty;rng=new Random(seed);
@@ -248,7 +253,7 @@ public class MazeGame extends JPanel {
     }
     void respawn(){
         x=y=1.5;hp=3;inv=1;locked=false;held=bounce=spark=0;pitch=.213;yaw=wall[start+1]==0?0:PI/2;seen[start]=true;
-        if(maze!=null)maze.resetPosition();for(Guard g:guards)g.reset();
+        if(weave!=null)weave.resetPosition();if(maze!=null)maze.resetPosition();for(Guard g:guards)g.reset();
     }
     boolean clear(double ax,double ay,double bx,double by){
         int steps=(int)(hypot(bx-ax,by-ay)*40)+1;
@@ -256,6 +261,7 @@ public class MazeGame extends JPanel {
         return true;
     }
     boolean free(double a,double b){
+        if(weave!=null)return weave.free(a,b);
         if(maze!=null)return maze.free(a,b);
         for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2)
             if(wall[(int)(b+j*.119)*n+(int)(a+i*.119)]!=0)return false;
@@ -278,6 +284,7 @@ public class MazeGame extends JPanel {
         return -1;
     }
     void interact(){
+        if(weave!=null){weave.interact();return;}
         if(maze!=null){maze.interact();return;}
         int r=room(cell()),p=closePad(r);if(p>=0){lesson=-1;activate(r,p);return;}
         int i=facing();if(i<0)return;
@@ -319,7 +326,7 @@ public class MazeGame extends JPanel {
             else if(r<1.8||(r<=6&&((int)a==(int)x||(int)b==(int)y)&&clear(a,b,x,y)))chase=4;
             if(r<.7&&inv<=0&&cool<=0&&!safe(cell())&&clear(a,b,x,y)){
                 sound(3);hp--;inv=1;cool=1.2;hurt=.4;
-                if(hp==0){respawn();say(maze==null?"回到入口":"回到上座门廊");return;}
+                if(hp==0){respawn();say(weave!=null?"回到印记":maze==null?"回到入口":"回到上座门廊");return;}
             }
             double dx=cx(to)-a,dy=cy(to)-b,len=hypot(dx,dy),v=dt*(chase>0?.91:.53);
             if(len>v){a+=dx*v/len;b+=dy*v/len;return;}
@@ -348,13 +355,14 @@ public class MazeGame extends JPanel {
         }
     }
     void fire(){
-        if(pulse>0)return;
+        if(pulse>0||weave!=null&&mapMode==1)return;
         if(well!=null){pulse=.5;sound(1);well.strike();return;}
-        if(maze!=null)maze.strike();advance(3);pulse=.5;sound(1);
+        if(weave!=null)weave.strike();if(maze!=null)maze.strike();advance(3);pulse=.5;sound(1);
         for(Guard g:guards)if(g.hits<2&&g.range()<=2.2&&(g.a-x)*cos(yaw)+(g.b-y)*sin(yaw)>=.819*g.range()&&clear(x,y,g.a,g.b))g.push();
     }
     int key(int k){return keys.contains(k)?1:0;}
     void tick(double dt){
+        if(mode==Mode.PLAY&&weave!=null&&mapMode==1){weave.tip-=dt;return;}
         if(mode==Mode.PUZZLE&&active==1&&!alternate[1]){
             echo+=dt;flash-=dt;
             int i=(int)(echo/.67);
@@ -377,6 +385,7 @@ public class MazeGame extends JPanel {
         if(ox==x&&oy==y){locked=false;bounce=max(0,bounce-dt*8);}else{bounce=min(1,bounce+dt*7);phase+=dt*(run?16:11);}
         if(well!=null){well.tick(dt);return;}
         seen[cell()]=true;
+        if(weave!=null){weave.tick(dt);return;}
         if(maze!=null){maze.tick(dt);return;}
         if(room(cell())>=0)lesson=-1;
         if(cell()==start||cell()==sites[0]||cell()==sites[1]||cell()==sites[2])hp=3;
@@ -462,22 +471,23 @@ public class MazeGame extends JPanel {
     void render(){
         if(!test&&pending)return;
         boolean fresh=dirty;dirty=false;
-        int side=n;int[] grid=wall,goals=fresh&&maze!=null?maze.layout():sites;
+        int side=n;int[] grid=fresh&&weave!=null?wall.clone():wall,goals=fresh&&weave!=null?weave.layout():fresh&&maze!=null?maze.layout():sites;
         double ratio=min(1,min(2560./max(1,getWidth()),1440./max(1,getHeight())));
         int w=max(1,(int)round(getWidth()*ratio)),h=max(1,(int)round(getHeight()*ratio));
-        double[] a=new double[215];
+        double[] a=new double[weave==null?215:157+n*n];
         a[0]=x;a[1]=y;a[2]=yaw;a[3]=pitch;a[4]=elapsed;
         a[5]=bob?.0026*bounce*sin(phase):0;a[6]=pulse;
         if(well!=null)well.state(a);
         else {
-        if(maze==null)for(int i=0;i<3;i++)a[7+i]=done[i]?1:0;
+        if(maze==null&&weave==null)for(int i=0;i<3;i++)a[7+i]=done[i]?1:0;
         a[10]=count==3?1:0;a[11]=guards.length;
         for(int i=0;i<guards.length;i++){
             Guard g=guards[i];int j=12+4*i;
             a[j]=g.a;a[j+1]=g.b;a[j+2]=g.hits;a[j+3]=g.stun;
         }
         a[76]=sx;a[77]=sy;a[78]=spark;
-        if(maze!=null)maze.state(a);
+        if(weave!=null)weave.state(a);
+        else if(maze!=null)maze.state(a);
         else {for(int i=0;i<3;i++){a[79+i]=open[i]?15:masks[i];a[82+i]=open[i]?1:0;a[85+i]=weights[i];}a[88]=weights[3];}
         }
         if(test){
@@ -617,11 +627,12 @@ public class MazeGame extends JPanel {
             row(g,x,486,"操作",this::help);
             row(g,x,542,"返回",()->sub(0));
         }else{
-            row(g,x,370,"深廊迷宫",()->{legacy=false;sub(1);});
-            row(g,x,424,"沉 钟 井",this::startWell);
-            row(g,x,478,"旧三庭",()->{legacy=true;sub(1);});
-            row(g,x,532,"设置",()->sub(2));
-            row(g,x,586,"退出",()->{
+            row(g,x,362,"深廊迷宫",()->{legacy=false;archive=false;sub(1);});
+            row(g,x,412,"沉 钟 井",this::startWell);
+            row(g,x,462,"七庭回廊",()->{legacy=false;archive=true;sub(1);});
+            row(g,x,512,"旧三庭",()->{legacy=true;sub(1);});
+            row(g,x,562,"设置",()->sub(2));
+            row(g,x,612,"退出",()->{
                 Window w=SwingUtilities.getWindowAncestor(this);
                 if(w!=null)w.dispatchEvent(new WindowEvent(w,WindowEvent.WINDOW_CLOSING));
             });
@@ -661,10 +672,10 @@ public class MazeGame extends JPanel {
         int x=282;
         boolean win=mode==Mode.WIN;
         crest(g,x,125,.9);print(g,win?"星门彼岸":"暂 停",x,229,45,PEARL);
-        label(g,(maze!=null?"深廊迷宫":well==null?"三庭遗迹":"沉钟井")+"     "+String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),x,275,16,GOLD);
+        label(g,(weave!=null?"深廊迷宫":maze!=null?"七庭回廊":well==null?"三庭遗迹":"沉钟井")+"     "+String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),x,275,16,GOLD);
         int y=355;
         if(!win){
-            if(well!=null||maze!=null)label(g,"H   提示",x,652,16,MIST);
+            if(weave!=null||well!=null||maze!=null)label(g,"H   提示",x,652,16,MIST);
             row(g,x,y,"继续",()->change(Mode.PLAY));
             row(g,x,y+=52,"操作",this::help);
             row(g,x,y+=52,full?"窗口":"全屏",this::fullscreen);
@@ -872,7 +883,7 @@ public class MazeGame extends JPanel {
         double s=uiScale();g.translate((w-1280*s)/2,(h-720*s)/2);g.scale(s,s);
         if(mode==Mode.MENU)title(g);
         else if(mode==Mode.GUIDE)guide(g);
-        else if(mode==Mode.PLAY){if(well!=null)well.hud(g);else if(maze!=null)maze.hud(g);else hud(g);if(lesson>=0)lesson(g);}
+        else if(mode==Mode.PLAY){if(well!=null)well.hud(g);else if(weave!=null)weave.hud(g);else if(maze!=null)maze.hud(g);else hud(g);if(lesson>=0)lesson(g);}
         else overlay(g);
         if(metrics&&mode==Mode.PLAY){
             g.setFont(new Font(FONT,Font.PLAIN,15));
@@ -931,6 +942,7 @@ public class MazeGame extends JPanel {
         int dx=e.getX()-lastX,dy=e.getY()-lastY;
         if(dx==0&&dy==0)return;
         if(abs(dx)<=1&&abs(dy)<=1&&robot!=null&&abs(e.getX()-getWidth()/2)<=1&&abs(e.getY()-getHeight()/2)<=1)return;
+        if(weave!=null&&mapMode==1){center();return;}
         yaw+=dx*.0022;pitch=max(-1.32,min(1.48,pitch-dy*.0022));if(pitch>.49)advance(1);
         lastX=e.getX();lastY=e.getY();
         if(robot!=null)center();
@@ -944,6 +956,8 @@ public class MazeGame extends JPanel {
             if(k==VK_UP||k==VK_DOWN){focus=Math.floorMod(focus+(k==VK_UP?-1:1),buttons.size());repaint();return;}
             if(k==VK_ENTER){buttons.get(focus%buttons.size()).action.run();repaint();return;}
         }
+        if(mode==Mode.PAUSE&&weave!=null&&k==VK_H){change(Mode.PLAY);weave.ask();return;}
+        if(mode==Mode.PLAY&&weave!=null&&mapMode==1&&k==VK_ESCAPE){mapMode=0;return;}
         if(mode==Mode.PAUSE&&maze!=null&&k==VK_H){change(Mode.PLAY);maze.hint++;maze.hintTime=7;return;}
         if(mode==Mode.PAUSE&&well!=null&&k==VK_H){change(Mode.PLAY);well.hint++;well.hintTime=7;return;}
         if(k==VK_ESCAPE){
@@ -960,6 +974,17 @@ public class MazeGame extends JPanel {
                 if(k==VK_F)well.use();
                 if(k==VK_M)mapMode=1-mapMode;
                 if(k==VK_H){well.hint++;well.hintTime=7;}
+                return;
+            }
+            if(weave!=null){
+                if(k==VK_M){mapMode=1-mapMode;if(mapMode==1)weave.focus=weave.current();return;}
+                if(k==VK_H){weave.ask();return;}
+                if(mapMode==1){
+                    if(k==VK_LEFT||k==VK_RIGHT){weave.focus=(weave.focus+(k==VK_LEFT?3:1))%4;weave.tip=0;}
+                    return;
+                }
+                if(k==VK_R)weave.reset();
+                if(k==VK_F)interact();
                 return;
             }
             if(maze!=null&&k==VK_H){maze.hint++;maze.hintTime=7;mapMode=0;return;}

@@ -2,9 +2,9 @@
 
 第一人称遗迹迷宫游戏 · Windows x64 · Java
 
-**7.0 · 七庭回廊**　按种子生成连续机关庭院，增加复位、提示和重生点。
+**8.0 · 深廊迷宫**　重建带环路的随机迷宫。织星、潮汐、折光和寻钟可交叉推进，保留前三种模式。
 
-[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v7.0/RuneEchoes-7.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
+[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v8.0/RuneEchoes-8.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
 
 完整解压后运行 RuneEchoes.exe，保留旁边的 app 与 runtime 文件夹。无需单独安装 Java。
 
