@@ -34,6 +34,25 @@ class WeaveTest extends Walk{
   go(cx(c),cy(c));go(cx(c-step),cy(c-step));ok(!Weave.bit(m.crossed,i));
   go(cx(c),cy(c));go(cx(c+step),cy(c+step));ok(Weave.bit(m.crossed,i));
  }
+ void upper(boolean light)throws Exception{
+  Weave m=weave;
+  int from=light?m.west:m.east,to=light?m.east:m.west;
+  travel(from);tap(VK_F);waitFor(1.6);ok(m.upstairs);
+  if(light)snap("sky",yaw,-.16);
+  go(cx(m.hub),cy(m.hub));
+  ok(!m.free(cx(m.hub+m.side),cy(m.hub+m.side)));
+  tap(VK_F);waitFor(.8);
+  ok(!m.free(cx(m.hub+m.axis),cy(m.hub+m.axis)));
+  int end=light?m.sun:m.sluice,t=light?m.source:m.bellows;
+  go(cx(end),cy(end));
+  pitch=0;yaw=atan2(cy(t)-y,cx(t)-x)+PI;tap(VK_F);ok(light?!m.focused:!m.diverted);
+  yaw-=PI;pitch=atan2(m.targetZ(end)-m.height-.205,dist(t));ok(m.aimed(end));
+  notice=0;snap(light?"sun":"sluice",yaw,pitch);
+  tap(VK_F);ok(light?m.focused:m.diverted);
+  if(light){tap(VK_M);snap("upper",yaw,pitch);tap(VK_M);}
+  go(cx(m.hub),cy(m.hub));tap(VK_F);waitFor(.8);go(cx(to),cy(to));
+  tap(VK_F);waitFor(1.6);ok(!m.inSky()&&cell()==to);pitch=0;
+ }
  void solveSchool(int k)throws Exception{
   Weave m=weave;
   if(k==0){
@@ -63,12 +82,23 @@ class WeaveTest extends Walk{
    int first=(int)(seed&1);
    cross(first);ok(!Weave.bit(m.passed,k));
    if(pictures){tap(VK_M);m.focus=1;snap("tides",yaw,0);tap(VK_M);}
-   cross(1-first);
+   upper(false);cross(1-first);
   }else{
    int a=(seed&1)==0?m.source:m.receiver,b=a==m.source?m.receiver:m.source;
    travel(a);tap(VK_E);ok(m.shade<0);tap(VK_F);ok(m.shade==a);
    tap(VK_F);ok(m.shade<0);tap(VK_F);
    travel(b);tap(VK_F);ok(!Weave.bit(m.passed,k)&&m.shade==a);
+   upper(true);
+   if(pictures&&m.stop>=0){
+    int c=m.stop,prev=m.beam.get(m.beam.size()-2);travel(prev);
+    snap("mirrorNear",atan2(cy(c)-y,cx(c)-x),.08);
+    int delta=m.d[m.stopDir];
+    int stand=c==prev?m.beam.get(m.beam.size()-2):c;
+    travel(stand);
+    double ax=cx(c+delta)-cx(c),ay=cy(c+delta)-cy(c);
+    go(cx(stand)-.29*ay,cy(stand)+.29*ax);
+    snap("beam",atan2(cy(c)+.5*ay-y,cx(c)+.5*ax-x),.20);
+   }
    int mask=m.advice(m.coupling,m.glass^m.goalMask);
    ok(mask!=0);
    for(int j=0;j<m.len;j++)if(Weave.bit(mask,j)){

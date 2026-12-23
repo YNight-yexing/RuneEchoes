@@ -12,9 +12,17 @@ class Topology extends MazeGame{
      int best=weave.len-(separation+1)/2;
      if(Integer.bitCount(moves)<Math.min(best,(weave.len+1)/2)||moves==0)throw new AssertionError("initial tide "+seed);
     }
+    if(weave.trace())throw new AssertionError("unpowered "+seed);
+    weave.focused=true;
     if(weave.trace())throw new AssertionError("already solved "+seed);
+    for(int state=0;state<=weave.all;state++){
+     weave.glass=state;boolean on=weave.trace();
+     if(state==weave.goalMask&&!on)throw new AssertionError("ray "+seed);
+     if(weave.stop>=0&&wall[weave.stop+dir[weave.stopDir]]==0)throw new AssertionError("endpoint "+seed);
+    }
     for(int c:weave.bridge)wall[c]=1;
     int[] d=bfs(start,false);
+    if(d[weave.west]<0||d[weave.east]<0||wall[weave.bellows]!=0)throw new AssertionError("lift "+seed);
     for(int j=0;j<wall.length;j++)if(wall[j]==0&&d[j]<0&&span(j,weave.mid)>1)throw new AssertionError(seed+" "+j);
     int nodes=0,edges=0,branches=0;
     for(int c=0;c<wall.length;c++)if(d[c]>=0){

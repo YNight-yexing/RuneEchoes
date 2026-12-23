@@ -161,8 +161,12 @@ void leaves(V p,V side,V out){
  }
 }
 
+// Keep the triangles intersecting the beam centreline, including bevels.
+struct Facet { V a,b,c; };
+vector<Facet> impactFaces[1600][4];
 void masonry(int i,int k){
  V out=axis(k),u=cross(out,Z),o=center(i)+out*.5;
+ auto &facets=impactFaces[i][k];facets.clear();
  // Recessed mortar, individually displaced blocks, chipped bevels and broken crown.
  tex(0);col({.042,.046,.049});glBegin(GL_QUADS);
  for(int j:{0,1,2,3})v(o+u*((j==1||j==2)?.5:-.5)+Z*(j>=2?H-.075:0));glEnd();
@@ -181,6 +185,11 @@ void masonry(int i,int k){
     outer[j]=a+u*(right?w:0)+Z*(top?hh:0);
     inner[j]=outer[j]+u*((right?-1:1)*bevel*(.4+1.4*rnd()))+Z*((top?-1:1)*bevel*(.5+rnd()))-out*(depth+.006*rnd());
     light[j]=irradiance(inner[j],out*(-1))*tone;
+   }
+   if(l<=0&&end>=0&&base<=.36){
+    auto keep=[&](V a,V b,V c,V d){facets.push_back({a,b,c});facets.push_back({a,c,d});};
+    keep(inner[0],inner[1],inner[2],inner[3]);
+    for(int j=0;j<4;j++){int b=(j+1)%4;keep(outer[j],outer[b],inner[b],inner[j]);}
    }
    glBegin(GL_QUADS);
    auto pt=[&](V p,int j,double f){col(light[j]*f);uv(p,s*.14+.86*(s>.5?1-(p-a).dot(u)/w:(p-a).dot(u)/w),.06+t*.11+.81*(1-(p-a).z/hh));};
@@ -282,6 +291,13 @@ void sky(){
   col(V{.72,.79,.88}*(1-.74*pow(t,9)));
   uv(V{cos(a)*cos(b),sin(a)*cos(b),sin(b)}*48,.5+2*u,1-t);
  }glEnd();tex(0);
+ glBegin(GL_QUAD_STRIP);
+ for(int i=0;i<=160;i++){
+  double a=2*pi*i/160;
+  col({.029,.067,.115});v({40*cos(a),40*sin(a),.02});
+  col({.062,.135,.20});v({40*cos(a),40*sin(a),-8});
+ }
+ glEnd();
  gen.seed(43);glPointSize(1);glBegin(GL_POINTS);
  for(int i=0;i<4800;i++){V p=V{rnd()-.5,rnd()-.5,rnd()*.5}.unit();col(V{.79,.87,1}*(.2+.8*rnd()));v(p*(29+15*rnd()));}glEnd();
  glEndList();}glCallList(stars);
@@ -568,6 +584,7 @@ JNIEXPORT void JNICALL Java_MazeGame_texture(JNIEnv* e,jclass,jint id,jint w,jin
 }
 JNIEXPORT void JNICALL Java_MazeGame_layout3D(JNIEnv* e,jclass,jint n,jintArray m,jintArray a){
  for(auto &l:lists)if(l){glDeleteLists(l,1);l=0;}
+ for(auto &cell:impactFaces)for(auto &face:cell)face.clear();
  campaign=e->GetArrayLength(a)==4+n*n;
  if(campaign)e->GetIntArrayRegion(a,4,n*n,pit);
  N=n;e->GetIntArrayRegion(m,0,n*n,mapGrid);e->GetIntArrayRegion(a,0,4,sites);
@@ -599,6 +616,15 @@ JNIEXPORT void JNICALL Java_MazeGame_draw3D(JNIEnv* e,jclass,jintArray pixels,in
   for(double dx:{-.47,0.,.47})for(double dy:{-.47,0.,.47})
     if(!show&&visible({camX,camY,.25},center(i)+V{dx,dy,.25}))show=true;
   if(!show)continue;
+  if(f[90]>1.15&&delta.len()>4.8&&!lists[i]){
+   V p=center(i);
+   if(pit[i]!=-2)slab(p.x-.5,p.y-.5,p.x+.5,p.y+.5,0,0,.03,stone*.37);
+   for(int k=0;k<4;k++)if(mapGrid[i+shift(k)]){
+    V a=p+axis(k)*.5,b=axis(k+1)*.5;
+    tex(7);face(a+b,a-b,a-b+Z*H,a+b+Z*H,3,4,stone*.51);
+   }
+   continue;
+  }
   age[i]=frame;
   if(!lists[i]){lists[i]=glGenLists(1);glNewList(lists[i],GL_COMPILE);cellMesh(i);glEndList();}
   glCallList(lists[i]);

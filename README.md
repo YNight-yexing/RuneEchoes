@@ -2,9 +2,9 @@
 
 第一人称遗迹迷宫游戏 · Windows x64 · Java
 
-**9.0 · 四印归廊**　只保留深廊迷宫。原有巷道中加入按序织星、双桥换潮和日月留影。困难需集齐四印再返回中心，轻松与标准任选两印。
+**10.0 · 回廊转桥**　深廊迷宫新增双升台和可旋转的高架桥。折光需要在紫台仰瞄日环，潮汐需要在蓝台俯瞄水闸。修复光束悬空截断、光路与镜面脱离及近身遮挡。困难仍需集齐四印。
 
-[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v9.0/RuneEchoes-9.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
+[下载完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v10.0/RuneEchoes-10.0-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
 
 完整解压后运行 RuneEchoes.exe，保留旁边的 app 与 runtime 文件夹。无需单独安装 Java。
 

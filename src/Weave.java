@@ -20,6 +20,78 @@ final class Weave {
     boolean found,up;
     int crossed,bank=-1,shade=-1;
     boolean linked;
+    // The gallery overlaps the maze. Its coordinates never change the ground graph.
+    static final double HEIGHT=1.56;
+    int hub,axis,side,west,east,sun,sluice,bellows,ride=-1,stop=-1,stopDir;
+    boolean upstairs,rising,across,focused,diverted;
+    double height,turn;
+    boolean inSky(){return upstairs||ride>=0;}
+    boolean landing(int c){return c==west||c==east;}
+    boolean vacant(int c){return g.wall[c]==0&&!fixed[c]&&g.span(mid,c)>3;}
+    boolean gallery(){
+        int score=-1;
+        for(int y=5;y<n-5;y++)for(int x=5;x<n-5;x++){
+            int h=y*n+x;
+            if(g.wall[h]==0||g.span(h,mid)<4||at(bridge,h)>=0)continue;
+            for(int a:new int[]{1,n}){
+                int u=0,v=0;
+                for(int j=3;j<=5;j++){
+                    if(vacant(h-j*a))u=h-j*a;
+                    if(vacant(h+j*a))v=h+j*a;
+                }
+                if(u==0||v==0)continue;
+                for(int s:new int[]{n/a,-n/a}){
+                    int p=h+3*s,q=h-3*s,t=q-s;
+                    if(!vacant(t)||g.span(p,source)<2||g.span(p,source)>9)continue;
+                    boolean clear=true;
+                    for(int j=-5;j<=5;j++){
+                        int c=h+j*a;
+                        if(c==tower||c==source||c==mid)clear=false;
+                        if(abs(j)<=3&&(h+j*s==tower||h+j*s==source||h+j*s==mid))clear=false;
+                    }
+                    if(!clear)continue;
+                    int value=3*g.span(u,v)-abs(g.span(p,source)-4)*2-g.span(h,mid)/3;
+                    if(value<=score)continue;
+                    score=value;hub=h;axis=a;side=s;west=u;east=v;sun=p;sluice=q;bellows=t;
+                }
+            }
+        }
+        if(score<0)return false;
+        fixed[west]=fixed[east]=fixed[bellows]=true;
+        return true;
+    }
+    double targetZ(int c){return c==sun?2.52:1.08;}
+    boolean aimed(int c){ if(c==sluice&&g.dist(c)>.215)return false;
+        int t=c==sun?source:bellows;
+        double dx=g.cx(t)-g.x,dy=g.cy(t)-g.y,dz=targetZ(c)-height-.205;
+        double dot=(dx*cos(g.yaw)+dy*sin(g.yaw))*cos(g.pitch)+dz*sin(g.pitch);
+        return dot>0&&dx*dx+dy*dy+dz*dz-dot*dot<(c==sun?.085:.038);
+    }
+    boolean deck(double x,double y){
+        double dx=x-g.cx(hub),dy=y-g.cy(hub);
+        double a=axis==1?dx:dy,b=(axis==1?dy:dx)*signum(side);
+        return abs(b)<.30&&a>(west-hub)/axis-.3&&a<(east-hub)/axis+.3&&(!across||abs(a)<.29||abs(a)>1.59)
+            ||abs(a)<.30&&b<3.30&&b> -3.01&&(across||abs(b)<.29||abs(b)>1.59);
+    }
+    void skyUse(int c){
+        if(ride>=0||turn>0)return;
+        if(landing(c)){
+            if(!upstairs&&!cord.isEmpty()&&!bit(passed,STAR)){g.say("先完成星线或按 R 收线");return;}
+            ride=c;rising=!upstairs;g.x=g.cx(c);g.y=g.cy(c);g.sound(3);g.notice=0;
+            if(rising){g.yaw=atan2(g.cy(hub)-g.y,g.cx(hub)-g.x);g.pitch=-.09;}
+        }else if(c==hub){
+            g.x=g.cx(c);g.y=g.cy(c);across=!across;turn=.72;g.sound(3);
+        }else if(c==sun||c==sluice){
+            if(!aimed(c)){g.say(c==sun?"瞄准高处的紫环":"俯瞰桥外的蓝环");return;}
+            if(c==sun){focused=true;refreshBeam();g.say("日轮已点燃   ·   沿光路调镜");}
+            else if(crossed==0){g.say("先在地面渡过一座潮桥");return;}
+            else if(!diverted){
+                diverted=true;water=phaseMask(crossed==1?1:0);bank=-1;updateWater();refreshBeam();
+                g.say("潮向已换   ·   渡过 "+(nextBridge()+1)+" 号桥");
+            }
+            g.sound(4);
+        }
+    }
     final LinkedHashMap<Integer,Integer> probes=new LinkedHashMap<>();
     final ArrayList<Integer> cord=new ArrayList<>(),beam=new ArrayList<>();
 
@@ -189,10 +261,12 @@ final class Weave {
             if(!ok)continue;
             valve[k-1]=c;fixed[c]=true;if(++k>len)break;
         }
-        return k>len;
+        return k>len&&gallery();
     }
     boolean safe(int c){return fixed[c]||c==checkpoint||c==g.start||g.span(c,mid)<=3;}
     boolean free(double x,double y){
+        if(ride>=0||turn>0)return false;
+        if(upstairs)return deck(x,y);
         if(lift>=1.54&&up)return hypot(x-g.cx(tower),y-g.cy(tower))<.381;
         if(up||lift>0)return false;
         for(int i:new int[]{-1,1})for(int j:new int[]{-1,1})
@@ -200,6 +274,7 @@ final class Weave {
         return true;
     }
     void resetPosition(){
+        ride=-1;upstairs=rising=across=false;height=turn=0;
         g.x=g.cx(checkpoint);g.y=g.cy(checkpoint);g.pitch=.01;
         for(int i=0;i<4;i++)if(g.wall[checkpoint+d[i]]==0){g.yaw=(i-1)*PI/2;break;}
         previous=checkpoint;bank=-1;if(!bit(passed,STAR))cord.clear();up=false;lift=0;g.seen[checkpoint]=true;
@@ -217,13 +292,14 @@ final class Weave {
         g.say(name[k]+(g.count>=need?"   ·   星门已开":"   ·   "+(g.count)+" / "+need));
     }
     boolean trace(){
-        beam.clear();int c=source,dir=heading;beam.add(c);
+        stop=-1;beam.clear();int c=source,dir=heading;beam.add(c);
+        if(!focused)return false;
         boolean[][] visited=new boolean[4][n*n];
         for(int k=0;k<4*n*n;k++){
             if(visited[dir][c])break;
             visited[dir][c]=true;
             int nxt=c+d[dir];
-            if(g.wall[nxt]!=0)break;
+            if(g.wall[nxt]!=0&&at(bridge,nxt)<0){stop=c;stopDir=dir;break;}
             c=nxt;
             if(c==receiver){beam.add(c);return true;}
             int m=at(mirror,c);
@@ -253,11 +329,13 @@ final class Weave {
         if(!bit(passed,TIDE)&&i>=0){
             if(c==bridge[i])bank=previous;
             if(previous==bridge[i]&&bank>=0){
-                if(c!=bank&&!bit(crossed,i)){
+                if(c!=bank&&!bit(crossed,i)&&crossed!=0&&!diverted){
+                    g.say("上层蓝台尚未换潮");
+                }else if(c!=bank&&!bit(crossed,i)){
                     crossed|=1<<i;
                     if(crossed==3){
                         water=all;updateWater();finish(TIDE);
-                    }else{g.say("一岸已铭   ·   对调 1、2 号桥");g.sound(6);}
+                    }else{g.say("一岸已铭   ·   登上高架蓝台换潮");g.sound(6);}
                 }
                 bank=-1;
             }
@@ -312,6 +390,7 @@ final class Weave {
         }
     }
     void interact(){
+        if(inSky()||landing(g.cell())){skyUse(g.cell());return;}
         int c=g.cell(),k=family(c);
         if(k<0)return;
         hint=0;tip=0;
@@ -332,7 +411,7 @@ final class Weave {
             if(shade==c){shade=-1;g.say("残影已收回");}
             else if(shade<0){shade=c;g.sound(6);g.say("残影已留   ·   到另一端合光");}
             else if(linked)finish(LIGHT);
-            else g.say("残影仍在   ·   先接通光路");
+            else g.say(focused?"残影仍在   ·   先接通光路":"登上高架紫台点燃日轮");
         }else if(j>=0){
             water^=links[j];updateWater();g.sound(3);
             bank=-1;
@@ -349,6 +428,18 @@ final class Weave {
     }
     void tick(double dt){
         age+=dt;tip-=dt;signal-=dt;
+        if(inSky()){
+            turn=max(0,turn-dt);
+            if(ride>=0){
+                height=max(0,min(HEIGHT,height+(rising?1:-1)*dt*1.13));
+                if(height==0||height==HEIGHT){
+                    upstairs=rising;previous=ride;ride=-1;
+                    if(!upstairs)across=false;
+                }
+            }
+            if(upstairs)for(int j=0;j<n*n;j++)if(g.wall[j]==0&&g.span(g.cell(),j)<=3)g.seen[j]=true;
+            return;
+        }
         int c=g.cell();if(c!=previous)enter(c);
         lift=up?min(1.55,lift+dt*.84):max(0,lift-dt*.92);
         // Line of sight records junctions. The lookout surveys a larger patch of streets.
@@ -366,7 +457,11 @@ final class Weave {
         return out;
     }
     void state(double[] f){
-        f[90]=lift;f[91]=-1;f[10]=g.count>=need?1:0;
+        f[90]=max(height,lift);f[91]=-1;f[10]=g.count>=need?1:0;
+        f[83]=stop;f[84]=stopDir;f[85]=focused?1:0;f[86]=diverted?1:0;
+        f[87]=ride;f[88]=height;f[89]=inSky()?1:0;
+        f[1400]=hub;f[1401]=west;f[1402]=east;f[1403]=sun;f[1404]=sluice;f[1405]=bellows;
+        f[1406]=across?1-turn/.72:turn/.72;f[1407]=HEIGHT;
         f[79]=shade;f[80]=linked?1:0;f[81]=activeBridge();f[82]=crossed;
         f[92]=len;f[93]=mid;f[94]=passed;f[95]=water;f[96]=glass;f[97]=source;f[98]=receiver;
         f[99]=found?tower:-1;f[100]=azimuth();f[101]=signal;f[102]=echoAt;f[103]=echoDir;
@@ -384,6 +479,7 @@ final class Weave {
         for(int i=1;i<=all;i++)if(effect(links,i)==mask)return i;return 0;
     }
     int current(){
+        if(inSky())return g.cell()==sluice||crossed!=0&&!diverted?TIDE:LIGHT;
         int k=family(g.cell());
         if(k>=0)return k;
         if(!cord.isEmpty()&&!bit(passed,STAR))return STAR;
@@ -397,6 +493,9 @@ final class Weave {
         hint=min(3,hint+1);tip=9;
     }
     String advice(){
+        if(inSky())return "桥心 F 转向   ·   紫台仰瞄日环，蓝台俯瞄水闸   ·   两端 F 降下";
+        if(selected==LIGHT&&!focused)return "地图金色升台按 F 登高，在桥心转向，去紫台瞄准日环";
+        if(selected==TIDE&&crossed!=0&&!diverted)return "乘金色升台上桥，桥心转向，蓝台俯瞄水闸按 F";
         if(bit(passed,selected))return "已点亮   ·   由同色门进入中心";
         return switch(selected){
             case STAR -> new String[]{"任意星起笔，按编号递增，末星后接 1","沿原路退回能撤销，闭环不能自交","顺金色虚线，按星序绕回起点"}[hint-1];
@@ -478,6 +577,22 @@ final class Weave {
             g.label(a,"月",x+receiver%n*step,y+receiver/n*step+6,15,ink[LIGHT]);
         }
         if(found||tip>0&&selected==BELL&&hint==3)glyph(a,BELL,x+tower%n*step,y+tower/n*step,large?8:3);
+        if(inSky()||large&&(focus==LIGHT||focus==TIDE)){
+            a.setStroke(new BasicStroke(large?3:2));a.setColor(MazeGame.GOLD);
+            line(a,west,hub-(across?2:0)*axis,x,y,step);line(a,east,hub+(across?2:0)*axis,x,y,step);
+            a.setColor(ink[LIGHT]);line(a,sun,hub+(across?0:2)*side,x,y,step);
+            a.setColor(ink[TIDE]);line(a,sluice,hub-(across?0:2)*side,x,y,step);
+            if(large)for(int e:new int[]{sun,sluice,hub}){
+                int px=x+e%n*step,py=y+e/n*step;
+                a.setColor(MazeGame.DARK);a.fillOval(px-9,py-9,18,18);
+                g.label(a,e==sun?"光":e==sluice?"闸":"转",px,py+5,14,e==sun?ink[LIGHT]:e==sluice?ink[TIDE]:MazeGame.GOLD);
+            }
+        }
+        for(int e:new int[]{west,east})if(large||inSky()||g.seen[e]){
+            int px=x+e%n*step,py=y+e/n*step;
+            a.setColor(MazeGame.GOLD);a.fillOval(px-(large?8:3),py-(large?8:3),large?16:6,large?16:6);
+            if(large)g.label(a,"升",px,py+4,12,MazeGame.DARK);
+        }
         if(large&&focus==BELL&&!found)for(var sample:probes.entrySet()){
             int c=sample.getKey();
             if(c==g.cell())continue;
@@ -489,14 +604,14 @@ final class Weave {
         arrow.setColor(Color.BLACK);MazeGame.poly(arrow,true,11,0,-7,-7,-4,0,-7,7);
         arrow.setColor(Color.WHITE);MazeGame.poly(arrow,true,9,0,-5,-5,-2,0,-5,5);arrow.dispose();
         if(large){
-            g.print(a,"回 响 图",963,121,32,MazeGame.PEARL);
+            g.print(a,inSky()?"上 层 回 廊":"回 响 图",963,121,32,MazeGame.PEARL);
             for(int i=0;i<4;i++){
                 int b=173+i*40;if(i==focus)g.star(a,826,b-5,8,MazeGame.GOLD);glyph(a,i,877,b-5,7);
                 g.label(a,name[i],938,b,17,ink[i]);
                 g.label(a,bit(passed,i)?"已通":"·",1044,b,16,i==focus?MazeGame.GOLD:MazeGame.DIM);
             }
             g.thread(a,962,322,163);
-            g.label(a,new String[]{"按星序闭环   1 → "+len+" → 1","双桥一升一沉，其余全升","日月留影   ·   接通光路","挥剑测距，循声登台"}[focus],964,355,16,ink[focus]);
+            g.label(a,new String[]{"按星序闭环   1 → "+len+" → 1",crossed!=0&&!diverted?"登上蓝台，俯瞄水闸":"双桥一升一沉，其余全升",focused?"日月留影   ·   接通光路":"登上紫台，瞄准日环","挥剑测距，循声登台"}[focus],964,355,16,ink[focus]);
             if(focus==TIDE)g.label(a,"桥 1 "+(bit(crossed,0)?"已渡":"未渡")+"   桥 2 "+(bit(crossed,1)?"已渡":"未渡")+"    圆为轮 · 方为桥",963,534,15,ink[TIDE]);
             if(focus==LIGHT)g.label(a,(shade<0?"未留影":shade==source?"日端留影":"月端留影")+(linked?"   ·   光路已通":"   ·   光路未通"),963,534,15,ink[LIGHT]);
             if(focus==TIDE||focus==LIGHT)for(int j=0;j<len;j++){
@@ -529,6 +644,12 @@ final class Weave {
         if(c==tower&&found)s=!up?"F   登台":bit(passed,BELL)?"F   降下":aligned()?"F   合月":cos(g.yaw-azimuth())<.9?"寻找双环    ·    R 降下":abs(lateral()-offset)<.111?"瞄准圆心":lateral()<offset?"D   右移":"A   左移";
         for(int k=0;k<4;k++)if(g.span(c,gate[k])==1&&!bit(passed,k))s=name[k]+"   ·   尚未点亮";
         if(g.span(c,mid)<=1&&g.count<need)s="星门   "+g.count+" / "+need;
+        if(landing(c)&&!inSky())s="F   登上转桥";
+        if(inSky()){
+            s=ride>=0?"":turn>0?"转桥移动中":landing(c)?"F   返回地面":c==hub?"F   旋转桥面":c==sun?
+                (focused?"日轮已亮":aimed(c)?"F   聚光":"瞄准天上的紫环"):c==sluice?
+                (diverted?"潮向已换":crossed==0?"先渡第一座潮桥":aimed(c)?"F   换潮":g.dist(c)>.215?"靠近桥端中央":"俯瞄桥外的蓝环"):"桥心转向   ·   M 地图";
+        }
         if(tip>0)s=advice();else if(g.notice>0)s=g.message;
         g.flashText(p,s,657,1);
     }

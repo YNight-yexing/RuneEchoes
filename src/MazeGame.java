@@ -130,6 +130,7 @@ public class MazeGame extends JPanel {
     }
     void fire(){
         if(pulse>0||weave!=null&&mapMode==1)return;
+        if(weave.inSky())return;
         weave.strike();pulse=.5;sound(1);
         for(Guard g:guards)if(g.hits<2&&g.range()<=2.2&&(g.a-x)*cos(yaw)+(g.b-y)*sin(yaw)>=.819*g.range()&&clear(x,y,g.a,g.b))g.push();
     }
@@ -235,7 +236,7 @@ public class MazeGame extends JPanel {
         int side=n;int[] grid=fresh&&weave!=null?wall.clone():wall,goals=fresh&&weave!=null?weave.layout():sites;
         double ratio=min(1,min(2560./max(1,getWidth()),1440./max(1,getHeight())));
         int w=max(1,(int)round(getWidth()*ratio)),h=max(1,(int)round(getHeight()*ratio));
-        double[] a=new double[157+n*n];
+        double[] a=new double[1410];
         a[0]=x;a[1]=y;a[2]=yaw;a[3]=pitch;a[4]=elapsed;
         a[5]=bob?.0026*bounce*sin(phase):0;a[6]=pulse;
         a[11]=guards.length;

@@ -1,5 +1,14 @@
 # 版本记录
 
+### [10.0 · 回廊转桥](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v10.0)
+
+深廊迷宫新增双升台和可旋转的高架桥。折光需要在紫台仰瞄日环，潮汐需要在蓝台俯瞄水闸。修复光束悬空截断、光路与镜面脱离及近身遮挡。困难仍需集齐四印。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v10.0/RuneEchoes-10.0-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v10.0)
+
+SHA-256  
+**4341a081b9affdc5b0f2ad7853095847fa1cb6fb15dce4ca737c83aaf0a3f224**
+
 ### [9.0 · 四印归廊](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v9.0)
 
 只保留深廊迷宫。原有巷道中加入按序织星、双桥换潮和日月留影。困难需集齐四印再返回中心，轻松与标准任选两印。
