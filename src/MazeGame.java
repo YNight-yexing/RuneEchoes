@@ -93,9 +93,9 @@ public class MazeGame extends JPanel {
     void say(String s){message=s;notice=2.6;}
     class Guard{
         int spawn,at,to,back,hits;
-        double a,b,stun,chase,cool;
+        double a,b,stun,chase,cool,windup;
         Guard(int c){spawn=c;reset();}
-        void reset(){at=to=spawn;back=-1;a=cx(at);b=cy(at);stun=chase=cool=0;}
+        void reset(){at=to=spawn;back=-1;a=cx(at);b=cy(at);stun=chase=cool=windup=0;}
         double range(){return hypot(a-x,b-y);}
         void step(double dt){
             if(hits>=2)return;
@@ -104,10 +104,12 @@ public class MazeGame extends JPanel {
             if(safe(cell()))chase=0;
             else if(r<1.8||(r<=6&&((int)a==(int)x||(int)b==(int)y)&&clear(a,b,x,y)))chase=4;
             if(r<.7&&inv<=0&&cool<=0&&!safe(cell())&&clear(a,b,x,y)){
+                if(windup==0){windup=.38;return;}
+                windup-=dt;if(windup>0)return;windup=0;
                 sound(3);hp--;inv=1;cool=1.2;hurt=.4;
                 if(hp==0){respawn();say("回到印记");return;}
             }
-            double dx=cx(to)-a,dy=cy(to)-b,len=hypot(dx,dy),v=dt*(chase>0?.91:.53);
+            windup=0;double dx=cx(to)-a,dy=cy(to)-b,len=hypot(dx,dy),v=dt*(chase>0?.91:.53);
             if(len>v){a+=dx*v/len;b+=dy*v/len;return;}
             a=cx(to);b=cy(to);if(to!=at)back=at;at=to;
             int[] path=chase>0?bfs(cell(),true):null;
@@ -121,7 +123,7 @@ public class MazeGame extends JPanel {
             if(to==at&&back>=0)to=back;
         }
         void push(){
-            spark=.32;sx=a;sy=b;hits++;stun=1.5;sound(2);
+            spark=.32;sx=a;sy=b;hits++;windup=0;stun=1.5;sound(2);
             // Knock back along the current corridor, preserving the next waypoint.
             int dest=hypot(cx(at)-x,cy(at)-y)>hypot(cx(to)-x,cy(to)-y)?at:to;
             if(at==to){
@@ -234,12 +236,6 @@ public class MazeGame extends JPanel {
     static native void texture(int id,int w,int h,byte[] data);
     static native void draw3D(int[] pixels,int w,int h,double[] state);
     static native void ime();
-    static {
-        try{
-            java.io.File origin=new java.io.File(MazeGame.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            System.load(new java.io.File(origin.isDirectory()?origin:origin.getParentFile(),"Ruins.dll").getAbsolutePath());
-        }catch(Exception ex){throw new IllegalStateException(ex);}
-    }
     boolean ready,dirty=true,bob=true,locked,wasMax;
     double burst,held,phase,bounce,spark,sx,sy;
     int width,height;
@@ -653,6 +649,8 @@ public class MazeGame extends JPanel {
         });
     }
 }
+
+
 
 
 

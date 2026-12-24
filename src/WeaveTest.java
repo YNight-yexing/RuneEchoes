@@ -131,7 +131,7 @@ class WeaveTest extends Walk{
    for(int j=0;j<24;j++){
     begin(l,DEMO+j);
     int[] initial=wall.clone();begin(l,DEMO+j);ok(Arrays.equals(initial,wall));
-    pictures=l==2&&j==0;
+    pictures=false; // Render checks run inside Unreal.
     Weave m=weave;
     ok(m.need==(l==2?4:2));
     for(Guard h:guards)h.hits=2;spawnClock=100000;
@@ -156,5 +156,6 @@ class WeaveTest extends Walk{
  }
  public static void main(String[]args){try{new WeaveTest().simulate();}catch(Exception e){throw new RuntimeException(e);}}
 }
+
 
 

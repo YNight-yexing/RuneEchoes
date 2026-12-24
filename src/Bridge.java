@@ -25,7 +25,13 @@ class Bridge extends MazeGame {
   if(op!=3&&op!=4)hud=1;
  }
  void serve(int port)throws Exception{
-  try(Socket s=new Socket("127.0.0.1",port)){
+  try(ServerSocket server=new ServerSocket(port,1,InetAddress.getByName("127.0.0.1"))){
+   server.setSoTimeout(180000);
+   if(port==39414 && !Boolean.getBoolean("qa") && System.getProperty("jpackage.app-path")!=null){
+    File base=new File(System.getProperty("jpackage.app-path")).getParentFile();
+    new ProcessBuilder(new File(base,"UE/Echo/Binaries/Win64/Echo-Win64-Shipping.exe").getAbsolutePath(),"-dx12","-preferNvidia","-NoSplash").directory(base).start();
+   }
+   try(Socket s=server.accept()){
    s.setTcpNoDelay(true);
    BufferedReader in=new BufferedReader(new InputStreamReader(s.getInputStream()));
    OutputStream out=s.getOutputStream();
@@ -34,26 +40,14 @@ class Bridge extends MazeGame {
    ByteBuffer raw=ByteBuffer.allocate(1280*720*4).order(ByteOrder.LITTLE_ENDIAN);
    Deflater zip=new Deflater(1);
    long last=System.nanoTime(),prev=0;
-   while(true){
+   boolean shown=false; if(Boolean.getBoolean("qa"))begin(1,42014); while(true){
     long now=System.nanoTime();
     while(in.ready()){String line=in.readLine();if(line==null)return;input(line);}
-    if(wall!=previousGrid){loaded=false;previousGrid=wall;} if(loaded)tick((now-last)*1e-9);last=now;
+    boolean fresh=wall!=previousGrid;if(wall!=previousGrid){loaded=false;previousGrid=wall;} if(loaded)tick((now-last)*1e-9);last=now;
     boolean play=mode==Mode.PLAY;
     boolean world=weave!=null&&mode!=Mode.MENU&&!(mode==Mode.GUIDE&&back==Mode.MENU);
     data.clear();data.position(4);
-    data.putInt(world?(loaded?1:2):0).putInt(play&&mapMode==0?1:0).putInt(full?1:0).putInt(metrics?1:0);
-    data.putInt(library<0?0:(int)entries[library][0]).putInt(turn);
-    if(world){
-     data.putInt(n);for(int w:wall)data.put((byte)w);for(int k:weave.gate)data.put(32+k,(byte)0);for(int k:weave.bridge)data.put(32+k,(byte)0);
-     double[] a=new double[1410];
-     a[0]=x;a[1]=y;a[2]=yaw;a[3]=pitch;a[4]=elapsed;a[5]=bob?.0026*bounce*sin(phase):0;a[6]=pulse;
-     a[11]=guards.length;
-     for(int i=0;i<guards.length;i++){
-      Guard g=guards[i];int j=12+4*i;
-      a[j]=g.a;a[j+1]=g.b;a[j+2]=g.hits;a[j+3]=g.stun;
-     }
-     weave.state(a);for(double v:a)data.putFloat((float)v);
-    }
+    data.putInt(play&&mapMode==0?1:0); ((Stage)this).scene(data,fresh||shown!=world,world);shown=world;loaded=true;
     if(hud!=0||now-prev>(play?65000000L:350000000L)){
      hud=0;prev=now;
      Graphics2D pen=ui.createGraphics();pen.setComposite(AlphaComposite.Clear);pen.fillRect(0,0,1280,720);pen.setComposite(AlphaComposite.SrcOver);
@@ -73,11 +67,14 @@ class Bridge extends MazeGame {
    }
   }
  }
+ }
  public static void main(String[] args){
-  try{new Bridge().serve(Integer.parseInt(args[0]));}catch(Exception e){e.printStackTrace();}
+  try{new Stage().serve(args.length==0?39414:Integer.parseInt(args[0]));}catch(Exception e){e.printStackTrace();}
   System.exit(0);
  }
 }
+
+
 
 
 

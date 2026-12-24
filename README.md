@@ -1,17 +1,16 @@
-# 深廊 · 符文回响
+# 深廊：符文回响 v14.0
 
-第一人称遗迹迷宫游戏 · Windows x64 · Godot 4.8 + Java 21
+Windows x64 · Java 21 · Unreal Engine 5.9 · DirectX 12
 
-**v13.1 · 深廊重绘**
+从 GitHub Releases 下载完整压缩包，解压后启动 RuneEchoes.exe。游戏通过本机回环端口 39414 同步 Java 和 UE。请只开一个实例。初次启动需要等待 UE 初始化。
 
-Godot 4.8 Forward+ 实时渲染，保留 Java 迷宫生成、四印解谜和战斗逻辑。原始 GLB、岩面细节、动态壁灯、天空环境及六组地面。F8 浏览图鉴，F3 查看显卡与帧率。
+WASD 移动，鼠标转向，左键挥剑或探钟，Shift 冲刺，F 操作机关，M 地图，H 提示，R 重置机关，Esc 暂停。困难要求集齐四印。
 
-[完整游戏](https://github.com/YNight-yexing/RuneEchoes/releases/download/v13.1/RuneEchoes-13.1-Win64.zip) · [版本记录](CHANGELOG.md) · [操作说明](开始游戏.txt)
+## 工程
 
-解压后运行 RuneEchoes.exe。主启动器使用 Vulkan，兼容启动器请求 D3D12。游戏不需要另装 Godot 或 Java。
-
-## 项目结构
-
-world/main.tscn 通过 main.gd 从本机 Java 进程接收地图与机关状态。Bridge.java 负责输入、计时、HUD 和状态同步，Weave.java 负责关卡。Java 的原生 OpenGL 路径仅用于旧版测试。三维场景按迷宫坐标在运行时生成，六组地面按行分区。ModelAsset 和 PlaneAsset 可独立放入场景，支持锚点、镜像、缩放与自动碰撞。
-
-GitHub 源码不含大型资产及二进制依赖。使用同版本发行包内的 RuneEchoes 目录构建，保留 world/art、world/rock.bin、engine、runtime 和 app。src/build.ps1 重新编译 Java、测试用原生库及启动器。修改场景后以 Godot 4.8 重新导入。
+- src/Stage.java 负责场景布局与动画姿态。MazeGame.java、Weave.java 负责玩法和判定，Bridge.java 连接 UE 并绘制透明界面。
+- Source/Echo 负责输入、实例化、相机、灯光和界面合成。程序化关卡使用引擎 Entry 地图。旧 world 目录为历史实现，不参与运行。
+- Windows 构建使用 JDK 21、UE 5.9、MSVC 14.50 和 .NET Framework SDK 4.8。运行 build14.ps1 时指定 UE 引擎 Engine 目录和 JDK 根目录。
+- 发布包的 Sources/Meshes 目录含 Blender 整理后的模型。将它复制到源码根目录后运行构建脚本。prepare.py 用于从最初的编号 GLB 目录重新导出。
+- Java 测试覆盖三档难度各 24 组种子与解谜顺序，关闭怪物。未覆盖实时渲染、碰撞边界及实战平衡。
+- 第一人称和敌人使用刚性组件动画。界面沿用 1280×720 透明图层，场景独立渲染。旧版部分天空、特效及图鉴内容仍有差异。
