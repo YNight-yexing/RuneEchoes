@@ -192,7 +192,24 @@ void cached(GLuint &id,void (*draw)()){
 }
 void sky(double eye){
  using namespace Vault;
- cached(dome,shell);lunar();curtains();
+ glDisable(GL_DEPTH_TEST);glDepthMask(0);
+ asset(78,{},90,90,90);
+ glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE);
+ asset(89,{},84,84,84);
+ glDisable(GL_BLEND);asset(79,moon*29,3.85,3.85,3.85);
+ glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+ for(int j=0;j<8;j++){
+  double t=j*pi/4;V d{cos(t),sin(t),0};
+  if(j==1){
+   glBlendFunc(GL_SRC_ALPHA,GL_ONE);
+   asset(82,d*34+Z*19,51,.6,16,j*45-90,21);
+   glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+  }
+  for(int l=0;l<3;l++)
+   asset(l==2?80:91-l,d*(32-l*4)+Z*(1-l*1.8-eye),27-l*3,.85,14-l,j*45-90);
+  asset(81,d*21-Z*(2+eye),18,.26,7,j*45-90);
+ }
+ glDisable(GL_BLEND);glDepthMask(1);glEnable(GL_DEPTH_TEST);
  glPushMatrix();glTranslated((N*.5-camX)*.37,(N*.5-camY)*.37,-eye*.75);
  GLfloat air[]={.155f,.295f,.472f,1};
  glFogfv(GL_FOG_COLOR,air);glFogi(GL_FOG_MODE,GL_LINEAR);

@@ -200,7 +200,31 @@ public class MazeGame extends JPanel {
         }
     }
     static Art art;
+    static native boolean relics(byte[] bytes);
     static native boolean initGL();
+    int library=-1,turn=0;
+    BufferedImage exhibit;
+    static final double[][] entries={{1,0.98159,0.2219,1.0},{2,1.0,0.50141,0.50424},{3,1.0,0.27954,0.26332},{4,1.0,0.99872,0.17092},{5,1.0,0.75294,0.13575},{6,0.99695,1.0,0.5747},{7,1.0,0.3327,0.38513},{8,0.40069,0.12096,1.0},{9,0.83508,0.20681,1.0},{10,0.37584,0.5906,1.0},{11,1.0,0.21538,1.0},{12,0.46847,1.0,0.7027},{13,1.0,1.0,0.92308},{14,0.97214,0.97214,1.0},{15,1.0,1.0,0.89262},{16,1.0,1.0,0.54737},{17,0.45256,0.10648,1.0},{18,0.57068,0.46597,1.0},{19,0.544,0.344,1.0},{20,0.55491,0.28902,1.0},{21,0.4049,0.06759,1.0},{22,0.13503,0.04892,1.0},{23,0.23548,0.04839,1.0},{24,1.0,0.20186,0.50932},{25,0.81657,0.19527,1.0},{26,0.29091,0.29697,1.0},{27,0.6,0.525,1.0},{28,0.63327,0.369,1.0},{29,0.75133,0.58714,1.0},{30,0.78428,0.61747,1.0},{31,0.68246,0.52014,1.0},{32,1.0,0.33511,0.85106},{33,0.91058,0.15946,1.0},{34,0.55856,0.45495,1.0},{35,0.88244,0.62465,1.0},{36,0.7686,0.87273,1.0},{37,0.52768,0.55363,1.0},{38,0.52212,0.55752,1.0},{39,0.52125,0.32578,1.0},{40,0.37688,0.06301,1.0},{41,0.70393,0.15983,1.0},{42,0.37467,0.19657,1.0},{43,1.0,0.22988,0.57692},{44,1.0,0.10322,0.58187},{45,1.0,0.12439,1.0},{46,1.0,0.25425,1.0},{47,0.61606,0.75688,1.0},{48,1.0,0.16239,0.99973},{49,0.95147,1.0,0.74713},{50,1.0,0.20764,1.0},{51,1.0,0.25304,1.0},{52,1.0,0.23596,1.0},{53,1.0,0.47013,1.0},{54,1.0,1.0,0.6875},{55,1.0,0.46629,1.0},{56,1.0,1.0,0.27287},{57,0.17077,0.17077,1.0},{58,1.0,0.64235,0.85668},{59,1.0,1.0,0.21642},{60,0.76296,0.2363,1.0},{61,1.0,0.37711,0.21391},{62,1.0,0.21393,0.52664},{63,1.0,1.0,0.926},{64,1.0,0.87052,0.2147},{65,0.96018,0.96018,1.0},{66,1.0,0.98201,0.39568},{67,1.0,0.1088,1.0},{68,0.94934,0.54009,1.0},{69,1.0,1.0,0.97446},{70,1.0,0.15467,0.73333},{71,1.0,0.09,0.625},{72,0.71721,0.71721,1.0},{73,0.9108,0.59906,1.0},{74,0.45075,0.13606,1.0},{75,1.0,1.0,0.9575},{76,1.0,0.21053,1.0},{77,1.0,0.16068,1.0},{78,1.0,1.0,1.0},{79,1.0,1.0,1.0},{80,1.0,0.06229,0.5},{90,1.0,0.07475,1.0},{91,1.0,0.07475,1.0},{81,1.0,0.025,0.5},{82,1.0,0.17333,0.91667},{83,1,.01,1},{84,1.0,1.0,0.01083},{85,1,.01,1},{86,1,.01,1},{87,1,.01,1},{88,1,.01,1},{89,1.0,1.0,1.0}};
+    static final String[] captions={"001   墙体模块","002   墙砖","003   墙顶压石","004   地面石板","005   地面碎石","006   水渠槽体","007   苔藓垫","008   垂根藤条","009   藤叶簇","010   壁灯总成","011   安装盘","012   灯臂及斜撑","013   灯罩顶盖","014   灯笼骨架","015   灯底座","016   灯芯座","017   持剑右手总成","018   前臂护甲","019   皮革手套","020   指节甲","021   符文剑总成","022   剑身","023   剑身符文","024   剑格双翼","025   护手宝石座","026   剑柄","027   剑首","028   守卫总成","029   斗篷与裙摆","030   尖顶兜帽","031   骨面具","032   发光眼芯","033   分叉骨角","034   躯干内甲","035   胸肋板","036   肩甲及肩刺","037   上臂衣袖","038   前臂铠甲","039   骨爪","040   守卫钩镰","041   四印侧门总成","042   侧门立柱","043   侧门横梁","044   封门栅栏","045   印记纹章","046   中心星门","047   星门楔石","048   星门嵌轨","049   星门镶钉","050   通用机关盘","051   编号凸钉","052   星点盘","053   悬浮星晶","054   水轮支座","055   水轮轮盘","056   潮桥桥板","057   潮桥导桩","058   升降台总成","059   升降圆盘","060   升台导轨","061   直桥桥段","062   桥栏","063   转桥桥心","064   转桥活动跨","065   聚光台","066   换潮台","067   空中日环","068   水闸瞄准架","069   镜座","070   转镜框","071   反射镜片","072   日端发射器","073   月端接收器","074   残影","075   钟台","076   合月近环","077   合月远环","078   天球与银河","079   月球","080a   山脉 · 近景","080b   山脉 · 中景","080c   山脉 · 远景","081   云海与雾带","082   极光","083   星线与回声","084   水面","085   光束与落点","086   火焰与辉光","087   战斗特效","088   门心涡流","089   星场"};
+    void exhibit(Graphics2D g,int w,int h){
+        if(exhibit==null&&!pending){
+            pending=true;int id=library,angle=turn;
+            graphics.submit(()->{
+                try{
+                    prepare();var im=image(860,860);double[] a=new double[1800],e=entries[id];
+                    a[1799]=e[0];a[1798]=angle;
+                    System.arraycopy(e,1,a,1795,3);
+                    draw3D(pixels(im),860,860,a);
+                    EventQueue.invokeLater(()->{pending=false;if(id==library&&turn==angle)exhibit=im;repaint();});
+                }catch(Throwable ex){EventQueue.invokeLater(()->{pending=false;library=-1;JOptionPane.showMessageDialog(this,ex.toString());});}
+            });
+        }
+        g.setColor(new Color(3,4,9));g.fillRect(0,0,w,h);
+        int d=Math.min(w,h);if(exhibit!=null)g.drawImage(exhibit,(w-d)/2,0,d,d,null);
+        g.setColor(new Color(241,204,134));g.setFont(new Font("Microsoft YaHei",0,23));
+        g.drawString(captions[library],34,46);
+        g.setFont(g.getFont().deriveFont(16f));g.drawString("← → 切换    ↑ ↓ 旋转    Esc 返回",34,h-31);
+    }
     static native String renderer();
     volatile String gpu="";
     boolean metrics;
@@ -243,6 +267,13 @@ public class MazeGame extends JPanel {
             for(int p:rgba){rgb[k++]=(byte)(p>>>16);rgb[k++]=(byte)(p>>>8);rgb[k++]=(byte)p;}
             texture(id,w,h,rgb);
         }
+        try{
+            var origin=new java.io.File(MazeGame.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            var pack=new java.io.File(origin.isDirectory()?origin:origin.getParentFile(),"Relics.gz");
+            try(var in=new java.util.zip.GZIPInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(pack)))){
+                if(!relics(in.readAllBytes()))throw new java.io.IOException("损坏的模型包");
+            }
+        }catch(Exception e){throw new IllegalStateException(e);}
         ready=true;
     }
     void render(){
@@ -444,6 +475,7 @@ public class MazeGame extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
         buttons.clear();
+        if(library>=0){exhibit(g,w,h);g.dispose();return;}
         boolean menu=mode==Mode.MENU||mode==Mode.GUIDE&&back==Mode.MENU;
         if(menu){
             double cover=max(w/1280.,h/720.);
@@ -463,7 +495,7 @@ public class MazeGame extends JPanel {
 
         }
         double s=uiScale();g.translate((w-1280*s)/2,(h-720*s)/2);g.scale(s,s);
-        if(mode==Mode.MENU)title(g);
+        if(mode==Mode.MENU){title(g);g.setColor(new Color(215,195,154));g.setFont(new Font("Microsoft YaHei",0,15));g.drawString("F8   遗迹图鉴",26,h-24);}
         else if(mode==Mode.GUIDE)guide(g);
         else if(mode==Mode.PLAY)weave.hud(g);
         else overlay(g);
@@ -532,6 +564,12 @@ public class MazeGame extends JPanel {
     void press(int k){
         if(!keys.add(k))return;
 
+        if(mode==Mode.MENU&&(library>=0||k==VK_F8)){
+            if(k==VK_ESCAPE||k==VK_F8){library=library<0?0:-1;turn=0;}
+            else if(k==VK_LEFT||k==VK_RIGHT)library=Math.floorMod(library+(k==VK_LEFT?-1:1),entries.length);
+            else if(k==VK_UP||k==VK_DOWN)turn+=k==VK_UP?15:-15;
+            exhibit=null;repaint();return;
+        }
         if(k==VK_F3){metrics=!metrics;return;}
         if(k==VK_F11){fullscreen();keys.add(k);return;}
         if(mode!=Mode.PLAY&&!buttons.isEmpty()){

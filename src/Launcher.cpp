@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <jni.h>
 #include <string>
+#include <cstdio>
 extern "C" {
  __declspec(dllexport) DWORD NvOptimusEnablement=1;
  __declspec(dllexport) DWORD AmdPowerXpressRequestHighPerformance=1;
@@ -20,14 +21,31 @@ int launch(){
  auto create=(decltype(&JNI_CreateJavaVM))GetProcAddress(lib,"JNI_CreateJavaVM");
  if(!create)return 5;
  JavaVM *vm=nullptr;JNIEnv *env=nullptr;
- JavaVMOption opts[]={{(char*)"-Djava.class.path=app/RuneEchoes.jar"},{(char*)"-Dsun.java2d.uiScale=1"},{(char*)"-Xmx1024m"}};
- JavaVMInitArgs init{JNI_VERSION_1_8,3,opts,JNI_FALSE};
+ JavaVMOption opts[]={{(char*)"-Djava.class.path=app/RuneEchoes.jar"},{(char*)"-Dsun.java2d.uiScale=1"},{(char*)"-Xmx1024m"}
+#ifdef COMPAT
+ ,{(char*)"-Dsun.java2d.d3d=false"}
+#endif
+ };
+ JavaVMInitArgs init{JNI_VERSION_1_8,int(sizeof(opts)/sizeof(opts[0])),opts,JNI_FALSE};
  if(create(&vm,(void**)&env,&init)!=JNI_OK)return 6;
 #ifdef PERF
  auto cls=env->FindClass("FrameTest");
 #else
  auto cls=env->FindClass("MazeGame");
 #endif
+ if(cls && wcsstr(GetCommandLineW(),L"--gpu-check")){
+  auto initGL=env->GetStaticMethodID(cls,"initGL","()Z");
+  auto renderer=env->GetStaticMethodID(cls,"renderer","()Ljava/lang/String;");
+  if(!initGL||!renderer||!env->CallStaticBooleanMethod(cls,initGL))return 8;
+  auto name=(jstring)env->CallStaticObjectMethod(cls,renderer);
+  if(!name)return 9;
+  auto text=env->GetStringUTFChars(name,nullptr);
+  auto report=fopen("GPU-check.txt","wb");
+  if(report){fprintf(report,"%s\n",text);fclose(report);}
+  env->ReleaseStringUTFChars(name,text);
+  vm->DestroyJavaVM();
+  return report?0:10;
+ }
  auto mainID=cls?env->GetStaticMethodID(cls,"main","([Ljava/lang/String;)V"):nullptr;
  if(mainID){
   auto args=env->NewObjectArray(0,env->FindClass("java/lang/String"),nullptr);
@@ -47,4 +65,5 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
  return result;
 }
 #endif
+
 

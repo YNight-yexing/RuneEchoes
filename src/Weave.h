@@ -66,21 +66,16 @@ void needle(V p,V d,V c){
 }
 void disk(V p,int color,int number,bool lit){
  if(!close(p))return;
- V c=colors[color];tex(5);
- rod(p,p+Z*.018,.248,.235,stone,32);
- rune(p+Z*.023,.204,lit?c:brass);
- tex(0);
+ V c=colors[color];
+ asset(color?50:52,p-Z*.007,.49,.035,.49,0,90);
+ rune(p+Z*.016,.206,lit?c:brass);
  for(int j=0;j<number;j++){
-  double a=2*pi*j/number;
-  V d{cos(a),sin(a),0};
-  rod(p+d*.139+Z*.02,p+d*.139+Z*.062,.012,.002,c);
+  V q;
+  q=p+V{cos(2*pi*j/number),sin(2*pi*j/number),0}*.139+Z*.033;
+  asset(51,q,.033,.033,.047);
+  tex(0);ball(q+Z*.023,{.009,.009,.009},c,6);
  }
- if(color==0){
-  for(int j=0;j<8;j++){
-   V d{cos(j*pi/4),sin(j*pi/4),0};
-   rod(p+Z*.023,p+d*(j%2?.064:.12)+Z*.023,.019,0,c);
-  }
- }
+ if(lit&&!color)sprite(83,p+Z*.021,{.202,0,0},{0,.202,0},.22,.211,.561,.545,.74);
  if(lit)aura(p+Z*.067,.26,c*.46);
 }
 void locks(double*f){
@@ -89,15 +84,10 @@ void locks(double*f){
   V p=center(mid)+axis(k-1)*2;
   if(!close(p))continue;
   glPushMatrix();move(p);rot(90*k,0,0,1);
-  static GLuint frames[4]={};
-  if(!frames[k]){
-   frames[k]=glGenLists(1);glNewList(frames[k],GL_COMPILE);doorTrim(0,0,colors[k]);glEndList();
-  }
-  glCallList(frames[k]);
+  asset(41,Z*.555,1.012,.165,1.11);
   if(!(pass>>k&1)){
-   tex(4);for(int i=-4;i<=4;i++)rod({i*.099,0,0},{i*.099,0,.87},.022,.019,brass);
-   for(double z:{.108,.59})rod({-.46,0,z},{.46,0,z},.023,.023,brass);
-   for(int j:{-1,1})glyph({0,j*.036,.346},.187,colors[k]);
+   asset(44,Z*.344,.84,.047,.688);
+   for(int j:{-1,1}){asset(45,{0,j*.046,.346},.356,.035,.356);glyph({0,j*.071,.346},.129,colors[k]);}
   }
   glPopMatrix();
   tex(0);aura(p+Z*.82,.39,colors[k]*.49);
@@ -123,6 +113,7 @@ void impact(double*f){
  }
  V hit=start+dir*dist;
  lightRay(start,hit,colors[2]);
+ sprite(85,hit-dir*.028,cross(dir,Z)*.081,Z*.081,.015,.71,.217,.262,.67);
  tex(0);aura(hit-dir*.009,.153,colors[2]*.69);
  glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE);glDepthMask(0);
  glBegin(GL_TRIANGLE_FAN);col(colors[2]);v(hit-dir*.013);
@@ -135,12 +126,8 @@ void gallery(double*f){
  V u=(b-a).unit(),s=(center(int(f[1403]))-h).unit();
  auto span=[&](V p,V d,double half,V color){
   glPushMatrix();move(p);rot(atan2(d.y,d.x)*180/pi,0,0,1);
-  slab(-half,-.375,half,.375,0,0,.098,stone);
-  for(int k:{-1,1}){
-   tex(4);rod({-half,.341*k,0},{half,.341*k,0},.021,.021,brass,8);
-   for(double x:{-half+.08,half-.08})rod({x,k*.353,0},{x,k*.353,.12},.023,.014,brass,8);
-   tex(0);rod({-half+.08,k*.353,.12},{half-.08,k*.353,.12},.006,.006,color,6);
-  }
+  asset(half>1?164:61,{0,0,-.043},half*2,.75,.098);
+  if(half<1)for(int k:{-1,1})asset(62,{0,k*.352,.045},half*1.98,.045,.155);
   tex(0);for(int k:{-1,1})needle({k*.11,0,.014},{double(k),0,0},color);
   glPopMatrix();
  };
@@ -151,13 +138,8 @@ void gallery(double*f){
   if(j<3){
    double lift=int(f[87])==id?f[88]:0;
    if(close(end,10)){
-    for(int k:{-1,1}){
-     V p=end+cross(d,Z)*(.358*k);
-     tex(4);rod(p,p+Z*(z+.15),.039,.03,brass,10);
-     tex(0);rod(p-d*.031,p-d*.031+Z*z,.007,.007,c);
-     ball(p+Z*(z+.15),{.043,.043,.043},c);
-    }
-    tex(5);rod(end+Z*(lift-.075),end+Z*(lift+.006),.399,.399,stone,32);
+    asset(158,end+Z*(z+.13)*.5,.808,.113,z+.13,atan2(d.y,d.x)*180/pi+90);
+    asset(59,end+Z*(lift-.039),.799,.799,.085);
     rune(end+Z*(lift+.014),.303,c);
     if(hypot(end.x-camX,end.y-camY)>.4)for(int k=0;k<3;k++){
      V p=end+Z*(lift+.18+k*.047);
@@ -172,11 +154,11 @@ void gallery(double*f){
    V r=target-end-Z*(z+.205);
    glPushMatrix();move(target);rot(atan2(r.y,r.x)*180/pi+90,0,0,1);
    rot(atan2(r.z,hypot(r.x,r.y))*180/pi,1,0,0);
-   glyph({},j==3?.29:.195,c);ring({},j==3?.318:.213,.012,brass,36);glPopMatrix();
+   if(j==3)asset(67,{},.644,.076,.644);else glyph({},.195,c);glPopMatrix();
    tex(0);aura(target,.24,c*.6);
    if(j==3){
-    V p=end+Z*(z+.49);tex(0);rod(end+Z*.019+Z*z,p,.006,.006,c*.52);
-    tex(0);ball(p,{.068,.068,.068},c);
+    V p=end+Z*(z+.49);tex(0);if(hypot(end.x-camX,end.y-camY)>.21)rod(end+Z*.019+Z*z,p,.006,.006,c*.52);
+    asset(65,p+Z*.022,.188,.188,.22);
     V foot=optic(int(f[97]),f);
     if(f[85])lightRay(p,target,c);
     auto shaft=[&](V a,V b){if(f[85])lightRay(a,b,c);else{tex(0);rod(a,b,.004,.004,c*.49);}};
@@ -185,17 +167,14 @@ void gallery(double*f){
     }else shaft(target,foot);
    }else{
     tex(4);V base=target-Z*1.08;
-    for(int k:{-1,1}){
-     V foot=base+u*(k*.36);
-     rod(foot,foot+Z*.94,.039,.025,brass);
-     rod(foot+Z*.94,target,.024,.018,brass);
-    }
+    asset(68,base+Z*.763,.716,.245,.894,atan2(r.y,r.x)*180/pi+90);
+    asset(66,pad-Z*.011,.51,.51,.052);
     tex(0);ball(target,{.056,.056,.056},f[86]?colors[3]:c);
     if(f[86])lightRay(end+Z*(z+.06),target,c);
    }
   }
  }
- column(h+Z*1.15,.34,.19);
+ asset(63,h+Z*(z-.23),.419,.419,.371);
  double t=angle*pi/180;
  span(h+Z*z,u*cos(t)+s*sin(t),1.493,colors[0]);
  rune(h+Z*(z+.018),.263,colors[0]);
@@ -209,28 +188,20 @@ void draw(double *f){
   disk(a,0,i+1,f[124+i]>0);
   if(close(a)&&hypot(a.x-camX,a.y-camY)>.24){
    tex(0);double h=.29+.027*sin(now*2+i);
-   for(int j=0;j<4;j++){
-    double t=now*.41+j*pi/2;
-    V v=a+V{.044*cos(t),.044*sin(t),h};
-    rod(v,a+Z*(h+.115),.008,0,colors[0]);rod(v,a+Z*(h-.115),.008,0,colors[0]);
-   }
+   asset(53,a+Z*h,.217,.181,.217,now*31+i*90);
    aura(a+Z*h,.19,colors[0]*.71);
   }
   if(close(b)){
    disk(b,1,i+1,true);
    glPushMatrix();glTranslated(0,0,-.18*clamp((.5-hypot(b.x-camX,b.y-camY))/.3,0.,1.));
-   glPushMatrix();move(b+Z*.24);rot(90,1,0,0);rot(i*15+(water>>i&1)*45,0,1,0);
-   tex(0);ring({},.146,.013,brass);ring({},.124,.005,colors[1]);
-   for(int j=0;j<6;j++)rod({},V{cos(j*pi/3),0,sin(j*pi/3)}*.171,.008,.013,brass);
-   glPopMatrix();tex(4);rod(b,b+Z*.24,.049,.031,brass);
-   tex(0);ball(b+Z*.256,{.038,.038,.038},colors[1]);glPopMatrix();
+   asset(54,b+Z*.117,.212,.206,.224,90);
+   glPushMatrix();move(b+Z*.24);rot(i*15+(water>>i&1)*45,0,1,0);
+   asset(55,{},.329,.103,.329);glPopMatrix();glPopMatrix();
   }
   if(close(q)){
    int c=int(f[114+i]);double z=(water>>i&1)?0:-.39;
    glPushMatrix();move(q);if(mapGrid[c+1])rot(90,0,0,1);
-   static GLuint deck=0;
-   if(!deck){deck=glGenLists(1);glNewList(deck,GL_COMPILE);paving(0,0,0,colors[1]);glEndList();}
-   glPushMatrix();glTranslated(0,0,z);glCallList(deck);
+   glPushMatrix();glTranslated(0,0,z);asset(56,{0,0,-.037},.992,.985,.084);
    if(i<2){
     V tint=(int(f[82])>>i&1)?colors[3]:int(f[81])==i?colors[0]:brass;
     tex(0);
@@ -238,15 +209,10 @@ void draw(double *f){
     if(int(f[81])==i)rune({0,0,.024},.26,tint);
    }
    glPopMatrix();
-   tex(0);glBegin(GL_QUAD_STRIP);
-   for(int j=0;j<=22;j++)for(int k:{-1,1}){
-    double s=sin(now*1.8+j*.55+k);
-    col(sea*(.54+.19*s));v({j/22.-.5,k*.499,z-.071+s*.01});
-   }glEnd();
+   asset(84,{0,0,-.294+.005*sin(now)},1,1,.021);
    for(int j:{-1,1})for(int k:{-1,1}){
     V p{.439*j,.437*k,-.51};
-    tex(4);rod(p,p+Z*.85,.033,.024,brass);
-    tex(0);ball(p+Z*.85,{.033,.033,.033},colors[1]);
+    asset(57,p+Z*.438,.076,.076,.876);
    }
    glPopMatrix();
   }
@@ -254,33 +220,19 @@ void draw(double *f){
    glPushMatrix();glScaled(1,1,optic(int(f[119+i]),f).z/.34);
    tex(0);tex(4);
    V p=m+Z*.34,d=V{.129,(glass>>i&1)?.129:-.129,0};
-   rod(m,p,.069,.032,brass,20);
-   tex(6);face(p-d-Z*.125,p+d-Z*.125,p+d+Z*.125,p-d+Z*.125,.46,.46,colors[2]);
-   tex(0);
-   for(int k:{-1,1}){
-    rod(p-d+Z*(k*.125),p+d+Z*(k*.125),.012,.012,colors[2]);
-    rod(p+d*k-Z*.125,p+d*k+Z*.125,.012,.012,brass);
-   }
+   asset(69,m+Z*.154,.196,.196,.308);
+   double yaw=(glass>>i&1)?45:-45;
+   asset(70,p,.382,.031,.258,yaw);asset(71,p,.345,.017,.221,yaw);
+   for(int k:{-1,1})rod(p-d+Z*(k*.125),p+d+Z*(k*.125),.006,.006,colors[2]);
    glPopMatrix();disk(m,2,i+1,false);
   }
  }
  for(int i=0;i<2;i++){
   V p=center(int(f[97+i]));if(!close(p))continue;
-  disk(p,2,0,true);glPushMatrix();glScaled(1,1,optic(int(f[97+i]),f).z/.34);tex(5);rod(p,p+Z*.26,.108,.06,stone);
-  tex(0);ball(p+Z*.34,{.08,.08,.08},i&&!f[80]?dark:colors[2],24);
-  if(int(f[79])==int(f[97+i])&&hypot(camX-p.x,camY-p.y)>.35){
-   V c=colors[2],head=p+Z*(.61+.012*sin(now*2));
-   ball(head,{.044,.044,.061},c,16);
-   for(int k=0;k<12;k++){
-    V d{cos(k*pi/6),sin(k*pi/6),0};
-    rod(head-Z*.062+d*.024,head-Z*.113+d*.108,.005,.003,c);
-    rod(head-Z*.113+d*.108,p+d*.182+Z*.06,.003,.001,c);
-   }
-   aura(head,.24,c*.55);
-  }
-  for(int j=0;j<2;j++){
-   glPushMatrix();move(p+Z*.34);rot(90*j,0,0,1);glyph({},.138,i?ice:fire);glPopMatrix();
-  }
+  disk(p,2,0,true);glPushMatrix();glScaled(1,1,optic(int(f[97+i]),f).z/.34);asset(i?73:72,p+Z*.232,.348,.268,.464);
+  tex(0);ball(p+Z*.34,{.082,.082,.082},i&&!f[80]?dark:colors[2],16);
+  if(int(f[79])==int(f[97+i])&&hypot(camX-p.x,camY-p.y)>.35)
+   asset(74,p+Z*.462,.198,.066,.498,now*17);
   glPopMatrix();
  }
  for(int j=1;j<int(f[129]);j++){
@@ -292,13 +244,13 @@ void draw(double *f){
  if(tower>=0){
   V p=center(tower);double lift=f[89]?0:f[90];
   if(close(p)){
-   tex(5);rod(p,p+Z*(lift+.005),.441,.441,stone,40);rune(p+Z*(lift+.014),.386,brass);
+   asset(75,p+Z*(lift-.418),.882,.882,.854);rune(p+Z*(lift+.014),.386,brass);
    disk(p+Z*lift,3,4,true);
   }
   V d{cos(f[100]),sin(f[100]),tan(.15)};
   for(int k:{1,2}){
    glPushMatrix();move(p+Z*1.755+d*(1.54*k)+V{-sin(f[100]),cos(f[100]),0}*f[154]);rot(f[100]*180/pi+90,0,0,1);
-   glyph({},k==1?.155:.494,k==1?colors[3]:brass*1.65);glPopMatrix();
+   double size=k==1?.31:.988;asset(k==1?76:77,{},size,.049,size);glPopMatrix();
   }
  }
  if(f[101]>0){

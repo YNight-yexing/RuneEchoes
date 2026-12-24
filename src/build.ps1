@@ -32,3 +32,6 @@ Copy-Item "$stage/RuneEchoes.exe" ../RuneEchoes.exe -Force
 
 
 
+g++ -DCOMPAT -std=c++17 -O2 -static -mwindows -I"$jdk/include" -I"$jdk/include/win32" Launcher.cpp "$stage/icon.o" -o "$stage/RuneEchoes-compat.exe"
+if($LASTEXITCODE){throw "Compatibility launcher failed"}
+Copy-Item "$stage/RuneEchoes-compat.exe" ../RuneEchoes-compat.exe -Force

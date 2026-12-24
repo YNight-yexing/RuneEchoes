@@ -1,5 +1,9 @@
 # 版本记录
 
+### [13.0 · 遗迹新貌](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v13.0)
+
+新版遗迹、守卫、武器、解谜机关和天空。主菜单按 F8 浏览 91 项遗迹图鉴。两个启动器均优先请求独立显卡。
+
 ### [12.1 · 地图计时修正](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v12.1)
 
 按 M 查看地图时，本局计时继续。按 Esc 进入暂停菜单后停止计时，恢复游戏后继续。地图中按 Esc 仍只收起地图。
@@ -125,4 +129,5 @@ SHA-256
 
 SHA-256  
 `3fb1ade438a14388f8c105fee1b7356f0ad21b2ca304434ed9a8a47e16046b56`
+
 
