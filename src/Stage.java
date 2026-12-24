@@ -53,7 +53,14 @@ class Stage extends Bridge {
     }
     if(rand.nextInt(6)==0)put(5,q.go(.146,t+PI/2).up(.025),.31,.21,.062,t);
     put(3,q.go(.05,t-PI/2).up(1.3),1.006,.217,.053,t);
-    for(int j=-2;j<=2;j++)put(2,q.go(j*.2,t).up(.041),.201,.101,.091,t);
+    int blocks=4+rand.nextInt(3);
+    double edge=-.5;
+    for(int j=1;j<=blocks;j++){
+     double end=j==blocks?.5:j/(double)blocks-.5+(rand.nextDouble()-.5)*.073;
+     double h=.058+rand.nextDouble()*.061;
+     put(2,q.go((edge+end)/2,t).go(rand.nextDouble()*.019,t+PI/2).up(h*.5-.006),end-edge+.001,.076+.054*rand.nextDouble(),h,t+rand.nextDouble()*.041-.02);
+     edge=end;
+    }
     int r=rand.nextInt(15);
     if(r<2||i==start&&k==0||span(i,start)==1&&solid(i+dirs[(k+2)%4])&&k<2||span(i,start)==2&&k>=2){
      P lamp=q.go(.111,t+PI/2).up(.39);
@@ -77,7 +84,7 @@ class Stage extends Bridge {
   buf=data;total=0;
   double[] a=new double[1410];if(world)weave.state(a);
   double eye=.205+a[90]+(bob?.003*bounce*sin(phase):0);
-  data.putInt((reset?1:0)|(toggle?2:0));toggle=false;
+  data.putInt((reset?1:0)|(toggle?2:0)|(sensitivity<<2)|(lookSerial<<13));toggle=false;
   for(double v:library>=0?new double[]{0,0,0,0,0}:new double[]{x,y,eye,yaw,pitch})data.putFloat((float)v);
   int pos=data.position();data.putInt(0);
   if(library>=0){double[] e=entries[library];put(-(int)e[0],new P(.8,0,0),.56*e[1],.56*e[2],.56*e[3],turn*PI/180-PI/2);}
@@ -87,7 +94,7 @@ class Stage extends Bridge {
    put(-78,horizon,120,120,120,0);
    for(int j=0;j<8;j++){
     double a0=j*PI/4;
-    put(-80,horizon.go(16,a0).up(-1.4),14,.53,8+sin(a0*3),a0+PI/2);
+    put(-80,horizon.go(16,a0).up(.05),14,.53,11+1.4*sin(a0*3),a0+PI/2);
    }
    P mid=at(weave.mid);
    for(int j=0;j<4;j++)if(((int)a[94]&(1<<j))==0)put(-44,mid.go(2,(j-1)*PI/2).up(.355),.842,.064,.71,j*PI/2);
@@ -95,8 +102,8 @@ class Stage extends Bridge {
    put(-46,mid.up(.416),.827,.153,.827,0);
    double swing=max(0,min(1,1-pulse*2));
    double cut=swing<.16?-.12*sin(PI*swing/.16):pow(sin(PI*(swing-.16)/.84),2);
-   double side=.054-.104*cut+(bob?.002*bounce*cos(phase/2):0);
-   P hand=new P(x,y,eye).go(.15*cos(pitch)+.024*sin(pitch),yaw).go(side,yaw+PI/2).up(.15*sin(pitch)-.024*cos(pitch)+.017*cut);
+   double handOffset=.054-.104*cut+(bob?.002*bounce*cos(phase/2):0);
+   P hand=new P(x,y,eye).go(.15*cos(pitch)+.024*sin(pitch),yaw).go(handOffset,yaw+PI/2).up(.15*sin(pitch)-.024*cos(pitch)+.017*cut);
    pose(-17,hand,.059,.016,.125,yaw-1.22,pitch*.56-.2,-.26-cut*1.4);
    pose(-18,hand.go(-.009+.07*sin(pitch),yaw).go(-.021+.049*cut,yaw+PI/2).up(-.074*cos(pitch)+.03*cut),.033,.033,.087,yaw,pitch-.22,.67+.44*cut);
    if(spark>0)for(int i=0;i<8;i++){
@@ -116,7 +123,7 @@ class Stage extends Bridge {
     pose(-28,new P(g.a,g.b,.25+.012*step).go(.08*max(0,g.cool-.9)/.3-.068*sin(PI*g.windup/.38),dir),.316,.172,.472,dir-PI/2,.22*hit-.3*sin(PI*g.windup/.38),.04*step);
    }
    P hub=at((int)a[1400]);double z=a[1407],u=0;
-   put(-63,hub.up(z-.23),.38,.38,.36,0);
+   put(-63,hub.up(z-.216),.46,.46,.432,0);
    for(int j=1;j<=4;j++){
     int index=(int)a[1400+j];P e=at(index);
     double t=atan2(e.y-hub.y,e.x-hub.x);
@@ -127,15 +134,38 @@ class Stage extends Bridge {
      for(int s:new int[]{-1,1})put(-62,q.go(.353*s,t+PI/2).up(.061),.986,.046,.144,t);
     }
     if(j<3)for(int sideRail:new int[]{-1,1})put(-60,e.go(.43*sideRail,t+PI/2).up(z/2),.082,.062,z,t);
-    if(j<3)put(-59,e.up((a[87]==index?a[88]:0)-.043),.801,.801,.095,0);
+    if(j<3){
+     P deck=e.up(a[87]==index?a[88]:0);
+     put(-59,deck.up(-.043),.801,.801,.095,0);
+     for(int side:new int[]{-1,1}){
+      P tip=deck.go(.275*side,t).up(.013);
+      for(int arm:new int[]{-1,1})beam(tip,tip.go(-.099*side,t).go(.085*arm,t+PI/2),1004);
+      for(int h=0;h<3;h++){
+       P arrow=e.go(.393*side,t+PI/2).up(.27+.074*h);
+       for(int arm:new int[]{-1,1})beam(arrow,arrow.go(.035*arm,t).up(-.038),1004);
+      }
+     }
+    }
     if(a[87]!=index)put(-61,e.up(z-.05),.991,.744,.105,t);
-    if(j==3)put(-65,e.up(z+.424),.192,.192,.216,t);
+    if(j==3)put(-65,e.up(z+.241),.46,.46,.482,t);
     if(j==4)put(-66,e.up(z-.04),.62,.61,.088,t);
    }
    P sun=at((int)a[1403]),aim=at((int)a[97]).up(2.52),well=at((int)a[1405]).up(1.08);
    double d=atan2(sun.y-hub.y,sun.x-hub.x);
-   put(-64,hub.up(z-.05),3.001,.914,.119,u+atan2(sin(d-u),cos(d-u))*a[1406]);
-   put(-67,aim,.644,.069,.644,d+PI/2);put(-68,well.up(-.253),.714,.28,.868,d+PI/2);
+   double rotation=u+atan2(sin(d-u),cos(d-u))*a[1406];
+   put(-64,hub.up(z-.084),.938,.816,.18,rotation-Math.toRadians(26));
+   for(int side:new int[]{1,-1})
+    put(-61,hub.go(.969*side,rotation).up(z-.056),1.088,.743,.116,rotation);
+   put(-67,aim,.644,.069,.644,d+PI/2);
+   // Maintain sightline height from the upper deck. Support both trunnion feet.
+   double footing=well.z-.253-.434;
+   for(int side:new int[]{-1,1}){
+    P base=well.go(.282*side,d+PI/2).up(-well.z);
+    put(-2,base.up(.044),.23,.232,.099,d);
+    put(-1002,base.up(footing*.5),.154,.153,footing,d);
+    put(-2,base.up(footing-.031),.19,.192,.066,d);
+   }
+   put(-68,well.up(-.253),.714,.28,.868,d+PI/2);
    if(a[85]>0){beam(sun.up(z+.49),aim,1000);beam(aim,optic((int)a[97]),1000);}
    if(a[86]>0)beam(at((int)a[1404]).up(z+.06),well,1001);
    for(int i=0;i<a[92];i++){
@@ -145,7 +175,7 @@ class Stage extends Bridge {
     put(-53,p.up(.285+.03*sin(elapsed*2+i)),.19,.17,.227,elapsed*.44);
     boolean open=((int)a[95]&(1<<i))!=0;
     
-    put(-54,v.up(.113),.226,.212,.22,PI/2);pose(-55,v.up(.242),.339,.11,.339,0,open?.785:0,0);
+    put(-54,v.up(.113),.226,.212,.22,PI/2);pose(-55,v.up(.242),.339,.11,.339,0,weave.angle(i),0);
     put(-56,at((int)a[114+i]).up(open?-.042:-.456),.988,.988,.092,0);
     double ang=((int)a[96]&(1<<i))!=0?.785:-.785;
     put(-69,m.up(-m.z*.5),.155,.155,m.z,0);
@@ -163,6 +193,7 @@ class Stage extends Bridge {
   data.putInt(pos,total);
  }
 }
+
 
 
 

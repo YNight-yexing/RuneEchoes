@@ -53,11 +53,15 @@ public class MazeGame extends JPanel {
         }
         return a;
     }
-    static final int[] CAP={5,10,16},INITIAL={3,6,10};
+    static final int[] CAP={5,10,12},INITIAL={3,6,8};
     double spawnClock;
-    double delay(){return switch(level){case 0->14+rng.nextDouble()*6;case 1->8+rng.nextDouble()*5;default->4+rng.nextDouble()*4;};}
+    double delay(){return switch(level){case 0->14+rng.nextDouble()*6;case 1->8+rng.nextDouble()*5;default->8+rng.nextDouble()*3;};}
     int span(int a,int b){return max(abs(a%n-b%n),abs(a/n-b/n));}
     void reinforce(){
+        if(level==2){
+            int near=0;
+            for(Guard g:guards)if(g.hits<2&&span(g.at,cell())<=5&&++near>=3)return;
+        }
         int[] range=bfs(cell(),false);
         Guard slot=null;
         for(Guard g:guards)if(g.hits>=2){slot=g;break;}
@@ -65,7 +69,7 @@ public class MazeGame extends JPanel {
         if(slot==null)return;
         int pick=-1,num=0;
         next:for(int i=0;i<n*n;i++){
-            if(range[i]<4||range[i]>12||safe(i)||dist(i)<3||clear(x,y,cx(i),cy(i)))continue;
+            if(range[i]<(level==2?6:4)||range[i]>12||safe(i)||dist(i)<3||clear(x,y,cx(i),cy(i)))continue;
             for(Guard g:guards)if(g.hits<2&&span(i,g.at)<2)continue next;
             if(rng.nextInt(++num)==0)pick=i;
         }
@@ -472,7 +476,7 @@ public class MazeGame extends JPanel {
         label(g,"深廊迷宫     "+clockText(),x,275,16,GOLD);
         int y=win?355:321;
         if(!win){
-            label(g,"H   提示",x,652,16,MIST);
+
             row(g,x,y,"继续",()->change(Mode.PLAY));
             slider(g,x,y+=52);row(g,x,y+=52,"操作",this::help);
             row(g,x,y+=52,full?"窗口":"全屏",this::fullscreen);
@@ -508,7 +512,7 @@ public class MazeGame extends JPanel {
 
         }
         double s=uiScale();g.translate((w-1280*s)/2,(h-720*s)/2);g.scale(s,s);
-        if(mode==Mode.MENU){title(g);g.setColor(new Color(215,195,154));g.setFont(new Font("Microsoft YaHei",0,15));g.drawString("F8   遗迹图鉴",26,696);}
+        if(mode==Mode.MENU)title(g);
         else if(mode==Mode.GUIDE)guide(g);
         else if(mode==Mode.PLAY)weave.hud(g);
         else overlay(g);
@@ -577,12 +581,6 @@ public class MazeGame extends JPanel {
     void press(int k){
         if(!keys.add(k))return;
 
-        if(mode==Mode.MENU&&(library>=0||k==VK_F8)){
-            if(k==VK_ESCAPE||k==VK_F8){library=library<0?0:-1;turn=0;}
-            else if(k==VK_LEFT||k==VK_RIGHT)library=Math.floorMod(library+(k==VK_LEFT?-1:1),entries.length);
-            else if(k==VK_UP||k==VK_DOWN)turn+=k==VK_UP?15:-15;
-            exhibit=null;repaint();return;
-        }
         if(k==VK_F3){metrics=!metrics;return;}
         if(k==VK_F11){fullscreen();keys.add(k);return;}
         if(mode!=Mode.PLAY&&!buttons.isEmpty()){

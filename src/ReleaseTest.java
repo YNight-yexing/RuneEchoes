@@ -15,6 +15,11 @@ class ReleaseTest extends Stage{
    verify(!free(cx(c),cy(c)));
    verify(free(cx(c)+(k%2)*.23,cy(c)+(1-k%2)*.23));
   }
+  verify(guards.length==12&&delay()>=8&&delay()<=11);
+  weave.rotateValve(0);
+  elapsed+=.16;verify(Math.abs(weave.angle(0)-Math.PI/16)<1e-6);
+  elapsed+=.16;verify(Math.abs(weave.angle(0)-Math.PI/8)<1e-6);
+  verify(countModel(-1004)==32&&countModel(-64)==1&&countModel(-63)==1);
   int original=countModel(-28);
   verify(original>0);guards[0].hits=2;guards[0].stun=1.5;
   verify(countModel(-28)==original-1);

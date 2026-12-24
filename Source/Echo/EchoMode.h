@@ -30,4 +30,8 @@ public:
  class ACameraActor* Eye=nullptr;
  UPROPERTY() TObjectPtr<UTexture2D> Overlay;
  bool Capture=false;
+ int LookSerial=0;
+ TArray<FVector> PendingLook;
+ FRotator BaseView;
+ double Gain=.0022;
 };

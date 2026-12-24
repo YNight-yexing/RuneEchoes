@@ -8,13 +8,23 @@ import static java.lang.Math.*;
 class Bridge extends MazeGame {
  Bridge(){super(true);setSize(2560,1440);loadSensitivity();remote=true;}
  boolean toggle; @Override void fullscreen(){full=!full;toggle=true;}
+ int lookSerial;
  boolean hoverOnly; boolean dragging; int hud=1; boolean loaded=false; int[] previousGrid;
  @Override void change(Mode next){super.change(next);hud=1;dragging=false;}
  void input(String line){
-  String[] p=line.split(" ");int op=Integer.parseInt(p[0]),k=Integer.parseInt(p[1]);
+  String[] p=line.split(" ");int op=Integer.parseInt(p[0]);
+  if(op==3){
+   if(p.length>3)lookSerial=Integer.parseInt(p[3]);
+   if(mode==Mode.PLAY&&mapMode==0){
+    double gain=.000022*sensitivity;
+    yaw+=Double.parseDouble(p[1])*gain;
+    pitch=max(-1.32,min(1.48,pitch-Double.parseDouble(p[2])*gain));
+   }
+   return;
+  }
+  int k=Integer.parseInt(p[1]);
   if(op==8)loaded=true; if(op==1)press(k);
   if(op==2)keys.remove(k);
-  if(op==3&&mode==Mode.PLAY&&mapMode==0){yaw+=k*.000022*sensitivity;pitch=max(-1.32,min(1.48,pitch-Integer.parseInt(p[2])*.000022*sensitivity));}
   if(op==7){dragging=false;return;}
   if(op==4||op==5){
    int y0=Integer.parseInt(p[2]); boolean moved=mx!=k||my!=y0;
@@ -96,7 +106,7 @@ class Bridge extends MazeGame {
     }
     data.putInt(0,data.position()-4);
     out.write(data.array(),0,data.position());
-    long delay=(mode==Mode.MENU?4000000:10000000)-(System.nanoTime()-now);
+    long delay=(mode==Mode.MENU?4000000:6000000)-(System.nanoTime()-now);
     if(delay>0)java.util.concurrent.locks.LockSupport.parkNanos(delay);
    }
   }

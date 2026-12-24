@@ -41,14 +41,6 @@ void AEchoHUD::BeginPlay(){
  Ambient->SetLowerHemisphereColor(FLinearColor(.055f,.073f,.107f));
  Ambient->SkyDistanceThreshold=1200;Ambient->SetIntensity(1.9f);Ambient->SetCastShadows(false);
  Ambient->SetWorldLocation(FVector(0,0,2500));Ambient->RegisterComponent();
- for(int i=0;i<16;i++){
-  auto L=NewObject<UPointLightComponent>(Eye);
-  L->SetMobility(EComponentMobility::Movable);L->SetCastShadows(false);
-  L->SetIntensityUnits(ELightUnits::Lumens);L->SetIntensity(940.f);
-  L->SetAttenuationRadius(940);L->SetSourceRadius(9);L->SetSoftSourceRadius(16);
-  L->SetLightColor(FLinearColor(1.f,.42f,.14f));L->SetVisibility(false);
-  L->RegisterComponent();Lamps.Add(L);
- }
  LastPacket=FPlatformTime::Seconds();
  auto Sub=ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
  auto Addr=Sub->CreateInternetAddr();Addr->SetLoopbackAddress();Addr->SetPort(39414);
@@ -70,12 +62,26 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
  if(I[7]<0||I[7]>(Size-32)/40)return;
  if(Capture!=bool(I[0])){
   Capture=I[0]!=0;PlayerOwner->bShowMouseCursor=!Capture;
-  if(Capture)PlayerOwner->SetInputMode(FInputModeGameOnly());
-  else if(PlayerOwner->PlayerInput)PlayerOwner->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+  PendingLook.Reset();
+  if(Capture){
+   PlayerOwner->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+   auto View=GetWorld()->GetGameViewport();
+   View->SetMouseCaptureMode(EMouseCaptureMode::CapturePermanently_IncludingInitialMouseDown);
+   View->SetMouseLockMode(EMouseLockMode::LockAlways);
+   View->SetHideCursorDuringCapture(true);
+  }
+  else if(PlayerOwner->PlayerInput){
+   GetWorld()->GetGameViewport()->SetMouseLockMode(EMouseLockMode::DoNotLock);
+   PlayerOwner->SetInputMode(FInputModeGameAndUI().SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock).SetHideCursorDuringCapture(false));
+  }
  }
  const double deg=180./PI;
  FVector Origin(F[2]*600,F[3]*600,F[4]*600);
- Eye->SetActorLocationAndRotation(Origin,FRotator(F[6]*deg,F[5]*deg,0));
+ BaseView=FRotator(F[6]*deg,F[5]*deg,0);
+ Gain=(I[1]>>2&2047)*.000022;
+ int Ack=int(uint32(I[1])>>13);
+ PendingLook.RemoveAll([Ack](const FVector& V){return ((Ack-int(V.Z))&524287)<262144;});
+ Eye->SetActorLocationAndRotation(Origin,BaseView);
  if(I[1]&1){Sockets.Reset();LightFrame=0;}
  TMap<int,int> Used;
  if(I[1]&2)PlayerOwner->ConsoleCommand(TEXT("TOGGLEFULLSCREEN"));
@@ -125,9 +131,10 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
    C=NewObject<UInstancedStaticMeshComponent>(Eye);
    C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(M);
    if(id==-78)C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Original/Nocturne/Night.Night")));
-   if(key>=1000){const TCHAR* MaterialPath= key==1002 ? TEXT("/Game/Original/R1/R1/Materials/M_Stone_Mortar") : key==1000 ? TEXT("/Game/Original/R73/R73/Materials/M_ColdGlow") : TEXT("/Game/Original/R53/R53/Materials/amber_core"); C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,MaterialPath));}
+   if(id==-80)C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Original/Nocturne/Range.Range")));
+   if(key>=1000){const TCHAR* MaterialPath= key==1004 ? TEXT("/Game/Original/Nocturne/LiftGold.LiftGold") : key==1002 ? TEXT("/Game/Original/R1/R1/Materials/M_Stone_Mortar") : key==1000 ? TEXT("/Game/Original/Nocturne/Violet.Violet") : TEXT("/Game/Original/R53/R53/Materials/amber_core"); C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,MaterialPath));}
    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);C->SetCanEverAffectNavigation(false);
-   C->bDisallowNanite=(key>4);C->SetCastShadow((key!=17&&key!=18&&key!=4&&key!=1&&key<78)||key==1002);if(id!=-78)C->SetCullDistances(key==4?5600:9500,key==4?7600:12500);C->RegisterComponent();
+   C->bDisallowNanite=(key>4);C->SetCastShadow((key!=17&&key!=18&&key!=4&&key!=1&&key<78)||key==1002);if(key==5||key==7||key==8)C->SetCullDistances(11500,16500);C->RegisterComponent();
   }
   auto Bounds=C->GetStaticMesh()->GetBounds();
   FVector Scale=FVector(V[3],V[4],V[5])*300/Bounds.BoxExtent.ComponentMax(FVector(.01));
@@ -143,13 +150,20 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
  }
  for(auto& Pair:Actors)for(int j=Used.FindRef(Pair.Key);j<Pair.Value.Num();j++)Pair.Value[j]->SetVisibility(false);
  if(LightFrame==8){Ambient->SetWorldLocation(Origin+FVector(0,0,1350));Ambient->RecaptureSky();}
- if((LightFrame++%5)==0){
-  TArray<FVector> Points;
-  for(const FVector& P:Sockets)if((P-Origin).SizeSquared()<2000.*2000.)Points.Add(P);
-  Points.Sort([Origin](const FVector& A,const FVector& B){return (A-Origin).SizeSquared()<(B-Origin).SizeSquared();});
+ LightFrame++;
+ if(I[1]&1){
+ while(Lamps.Num()<Sockets.Num()){
+  auto L=NewObject<UPointLightComponent>(Eye);
+  L->SetMobility(EComponentMobility::Movable);L->SetCastShadows(false);
+  L->SetIntensityUnits(ELightUnits::Lumens);L->SetIntensity(940.f);
+  L->SetAttenuationRadius(940);L->SetSourceRadius(9);L->SetSoftSourceRadius(16);
+  L->SetLightColor(FLinearColor(1.f,.42f,.14f));L->SetVisibility(false);
+  L->MaxDrawDistance=15900;L->MaxDistanceFadeRange=4200;L->RegisterComponent();Lamps.Add(L);
+ }
+
   for(int j=0;j<Lamps.Num();j++){
-   Lamps[j]->SetVisibility(j<Points.Num());
-   if(j<Points.Num())Lamps[j]->SetWorldLocation(Points[j]);
+   if(Sockets.IsValidIndex(j))Lamps[j]->SetWorldLocation(Sockets[j]);
+   Lamps[j]->SetVisibility(Sockets.IsValidIndex(j));
   }
  }
  int Start=32+I[7]*40;
@@ -173,13 +187,20 @@ void AEchoHUD::DrawHUD(){
  if(PlayerOwner->WasInputKeyJustReleased(EKeys::F11))Send(TEXT("2 122"));
  if(PlayerOwner->WasInputKeyJustPressed(EKeys::F3))PlayerOwner->ConsoleCommand(TEXT("stat fps"));
  if(FPlatformTime::Seconds()-LastPacket>60||Link->GetConnectionState()==SCS_ConnectionError){FPlatformMisc::RequestExit(false);return;}
- static const TMap<FKey,int> Keys={{EKeys::W,87},{EKeys::A,65},{EKeys::S,83},{EKeys::D,68},{EKeys::F,70},{EKeys::H,72},{EKeys::M,77},{EKeys::B,66},{EKeys::R,82},{EKeys::LeftShift,16},{EKeys::Escape,27},{EKeys::Up,38},{EKeys::Down,40},{EKeys::Left,37},{EKeys::Right,39},{EKeys::Enter,10},{EKeys::F8,119}};
+ static const TMap<FKey,int> Keys={{EKeys::W,87},{EKeys::A,65},{EKeys::S,83},{EKeys::D,68},{EKeys::F,70},{EKeys::H,72},{EKeys::M,77},{EKeys::B,66},{EKeys::R,82},{EKeys::LeftShift,16},{EKeys::Escape,27},{EKeys::Up,38},{EKeys::Down,40},{EKeys::Left,37},{EKeys::Right,39},{EKeys::Enter,10}};
  for(auto K:Keys){
   if(PlayerOwner->WasInputKeyJustPressed(K.Key))Send(FString::Printf(TEXT("1 %d"),K.Value));
   if(PlayerOwner->WasInputKeyJustReleased(K.Key))Send(FString::Printf(TEXT("2 %d"),K.Value));
  }
  float X=0,Y=0;
- if(Capture){PlayerOwner->GetInputMouseDelta(X,Y);if(X||Y)Send(FString::Printf(TEXT("3 %d %d"),int(X),int(-Y)));}
+ if(Capture){
+  PlayerOwner->GetInputMouseDelta(X,Y);
+  if(X||Y){
+   LookSerial=(LookSerial+1)&524287;
+   Send(FString::Printf(TEXT("3 %.7f %.7f %d"),X,-Y,LookSerial));
+   if(PendingLook.Num()<128)PendingLook.Add(FVector(X,Y,LookSerial));
+  }
+ }
  else if(PlayerOwner->GetMousePosition(X,Y)){X*=1280.f/Canvas->SizeX;Y*=720.f/Canvas->SizeY;Send(FString::Printf(TEXT("4 %d %d"),int(X),int(Y)));}
  if(PlayerOwner->WasInputKeyJustPressed(EKeys::LeftMouseButton))Send(FString::Printf(TEXT("5 %d %d"),int(X),int(Y)));
  if(PlayerOwner->WasInputKeyJustReleased(EKeys::LeftMouseButton))Send(TEXT("7 0"));
@@ -192,7 +213,7 @@ void AEchoHUD::DrawHUD(){
  while(Buffer.Num()-At>=4){
   int Len;FMemory::Memcpy(&Len,Buffer.GetData()+At,4);
   if(Len<32||Len>24000000||Buffer.Num()-At<Len+4)break;
-  if(Buffer.Num()-At<Len+8||Len>32+40*((const int*)(Buffer.GetData()+At))[8]||Buffer[At+8])Frame(Buffer.GetData()+At+4,Len);
+  if(Buffer.Num()-At<Len+8||Len>32+40*((const int*)(Buffer.GetData()+At))[8]||(Buffer[At+8]&3))Frame(Buffer.GetData()+At+4,Len);
   At+=Len+4;
  }
  if(At)Buffer.RemoveAt(0,At,EAllowShrinking::No);
@@ -220,8 +241,17 @@ void AEchoHUD::DrawHUD(){
   if(FrameIndex==2705)FScreenshotRequest::RequestScreenshot(true);
  }
 #endif
+ if(Capture){
+  FRotator Predicted=BaseView;
+  for(auto V:PendingLook){
+   Predicted.Yaw+=FMath::RadiansToDegrees(Gain*V.X);
+   Predicted.Pitch=FMath::Clamp(Predicted.Pitch+FMath::RadiansToDegrees(Gain*V.Y),FMath::RadiansToDegrees(-1.32),FMath::RadiansToDegrees(1.48));
+  }
+  Eye->SetActorRotation(Predicted);
+ }
  DrawTexture(Overlay,0,0,Canvas->SizeX,Canvas->SizeY,0,0,1,1);
 }
+
 
 
 

@@ -25,6 +25,15 @@ final class Weave {
     int hub,axis,side,west,east,sun,sluice,bellows,ride=-1,stop=-1,stopDir;
     boolean upstairs,rising,across,focused,diverted;
     double height,turn;
+    final double[] wheelFrom=new double[5],wheelStart=new double[5];
+    final int[] teeth=new int[5];
+    double angle(int i){
+        double t=min(1,max(0,(g.elapsed-wheelStart[i])/.32));
+        return wheelFrom[i]+(teeth[i]*PI/8-wheelFrom[i])*t*t*(3-2*t);
+    }
+    void rotateValve(int j){
+        wheelFrom[j]=angle(j);wheelStart[j]=g.elapsed;teeth[j]++;
+    }
     boolean inSky(){return upstairs||ride>=0;}
     boolean landing(int c){return c==west||c==east;}
     boolean vacant(int c){return g.wall[c]==0&&!fixed[c]&&g.span(mid,c)>3;}
@@ -424,7 +433,7 @@ final class Weave {
             else if(linked)finish(LIGHT);
             else g.say(focused?"残影仍在   ·   先接通光路":"登上高架紫台点燃日轮");
         }else if(j>=0){
-            water^=links[j];updateWater();g.sound(3);
+            rotateValve(j);water^=links[j];updateWater();g.sound(3);
             bank=-1;
             if(activeBridge()>=0)g.say("渡桥 "+(activeBridge()+1)+"   ·   走到对岸");
             refreshBeam();
