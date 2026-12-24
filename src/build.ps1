@@ -9,7 +9,7 @@ Push-Location $stage
 Pop-Location
 if($LASTEXITCODE){throw "Resources failed"}
 Copy-Item art/*.png "$stage/art/" -Force
-& "$jdk/bin/javac" -encoding UTF-8 -d $stage MazeGame.java Weave.java
+& "$jdk/bin/javac" -encoding UTF-8 -d $stage MazeGame.java Weave.java Bridge.java
 if($LASTEXITCODE){throw "Java failed"}
 & "$jdk/bin/jar" --create --file "$stage/RuneEchoes.jar" --main-class MazeGame -C $stage art
 if($LASTEXITCODE){throw "Jar failed"}
@@ -26,12 +26,14 @@ Copy-Item "$stage/Ruins.dll" ../app/Ruins.dll -Force
 
 windres --preprocessor=gcc --preprocessor-arg=-E --preprocessor-arg=-xc icon.rc -o "$stage/icon.o"
 if($LASTEXITCODE){throw "Icon failed"}
-g++ -std=c++17 -O2 -static -mwindows -I"$jdk/include" -I"$jdk/include/win32" Launcher.cpp "$stage/icon.o" -o "$stage/RuneEchoes.exe"
+g++ -std=c++17 -O2 -static -mwindows -I"$jdk/include" -I"$jdk/include/win32" GodotLauncher.cpp "$stage/icon.o" -o "$stage/RuneEchoes.exe"
 if($LASTEXITCODE){throw "Launcher failed"}
 Copy-Item "$stage/RuneEchoes.exe" ../RuneEchoes.exe -Force
 
 
 
-g++ -DCOMPAT -std=c++17 -O2 -static -mwindows -I"$jdk/include" -I"$jdk/include/win32" Launcher.cpp "$stage/icon.o" -o "$stage/RuneEchoes-compat.exe"
+g++ -DCOMPAT -std=c++17 -O2 -static -mwindows -I"$jdk/include" -I"$jdk/include/win32" GodotLauncher.cpp "$stage/icon.o" -o "$stage/RuneEchoes-compat.exe"
 if($LASTEXITCODE){throw "Compatibility launcher failed"}
 Copy-Item "$stage/RuneEchoes-compat.exe" ../RuneEchoes-compat.exe -Force
+
+

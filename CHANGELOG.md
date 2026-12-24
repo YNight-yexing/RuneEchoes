@@ -1,5 +1,9 @@
 # 版本记录
 
+### [13.1 · 深廊重绘](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v13.1)
+
+Godot 4.8 Forward+ 实时渲染，保留 Java 迷宫生成、四印解谜和战斗逻辑。原始 GLB、岩面细节、动态壁灯、天空环境及六组地面。F8 浏览图鉴，F3 查看显卡与帧率。
+
 ### [13.0 · 遗迹新貌](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v13.0)
 
 新版遗迹、守卫、武器、解谜机关和天空。主菜单按 F8 浏览 91 项遗迹图鉴。两个启动器均优先请求独立显卡。
@@ -129,5 +133,6 @@ SHA-256
 
 SHA-256  
 `3fb1ade438a14388f8c105fee1b7356f0ad21b2ca304434ed9a8a47e16046b56`
+
 
 

@@ -1,8 +1,8 @@
-深廊 · 符文回响    13.0    Windows x64
+深廊 · 符文回响    13.1    Windows x64
 
-完整解压，运行 RuneEchoes.exe，保留 app 和 runtime。兼容启动器为 RuneEchoes-compat.exe。
+完整解压，运行 RuneEchoes.exe，保留 app、runtime、engine 和 world。兼容启动器为 RuneEchoes-compat.exe。
 
-采用新版遗迹、武器、守卫、机关与远景模型，调整壁灯支撑、墙脚衔接、升降平台和瞄准视线。主菜单按 F8 浏览 91 项遗迹图鉴，左右切换，上下旋转，Esc 返回。
+Godot 4.8 Forward+ 实时渲染，保留 Java 迷宫生成、四印解谜和战斗逻辑。原始 GLB、岩面细节、动态壁灯、天空环境及六组地面。F8 浏览图鉴，F3 查看显卡与帧率。 主菜单按 F8 浏览 91 项遗迹图鉴，左右切换，上下旋转，Esc 返回。
 
 深廊迷宫
 轻松、标准任选两印，困难集齐四印。解谜顺序自由。每获得一印开启一侧门、回满生命并更新重生点。集齐所需印记再走到中心。退出不保存。
@@ -20,7 +20,7 @@ M 打开地图，左右方向键切换谜线，H 逐级提示，R 收回未完�
 
 重编译
 使用 JDK 21、MinGW-w64 和 PowerShell 7。设置 JAVA_HOME，把 g++ 和 windres 加入 PATH。关闭游戏后在 src 中运行 ./build.ps1，保留同版本 app/Relics.gz，保留同版本 app/RuneEchoes.jar 用于提取美术资源。
-在 src 中可运行以下测试，截图保存在当前目录。
+以下命令用于 Java 逻辑回归，截图为旧渲染器的测试输出。实际游戏画面请使用 RuneEchoes.exe 查看。
 javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java WeaveTest.java Topology.java SkyTest.java
 ../runtime/bin/java -cp "../app/RuneEchoes.jar;." Topology
 ../runtime/bin/java -cp "../app/RuneEchoes.jar;." WeaveTest
@@ -28,4 +28,7 @@ javac -encoding UTF-8 -cp ../app/RuneEchoes.jar Walk.java WeaveTest.java Topolog
 
 
 
-显卡选择：两个启动器都优先请求独显。兼容版关闭 Java2D 的 Direct3D 加速。游戏中按 F3 查看显卡型号。请直接使用 exe 启动，系统或驱动指定的偏好可能优先生效。
+显卡选择：两个启动器都优先请求独显。主启动器使用 Vulkan，兼容启动器请求 D3D12。游戏中按 F3 查看显卡型号。请直接使用 exe 启动，系统或驱动指定的偏好可能优先生效。
+
+
+请勿直接启动 JAR。Godot 通过本机回环连接启动 Java 逻辑进程，首次进入需等待资源加载。使用 Godot 4.8 打开 world/project.godot 可编辑场景。main.tscn 在运行时根据 Java 的随机种子构建，ModelAsset.tscn 和 PlaneAsset.tscn 是可复用模板。

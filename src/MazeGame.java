@@ -17,7 +17,7 @@ public class MazeGame extends JPanel {
     Mode mode=Mode.MENU;
     int level,n,start,mapMode,mx,my,hp,count;
     long seed;
-    boolean demo,test;
+    boolean demo,test,remote;
     Random rng;
     int[] wall,dir,sites;
     boolean[] seen;
@@ -432,7 +432,7 @@ public class MazeGame extends JPanel {
             row(g,x,362,"深廊迷宫",()->sub(1));
             row(g,x,422,"设置",()->sub(2));
             row(g,x,482,"退出",()->{
-                Window w=SwingUtilities.getWindowAncestor(this);
+                if(remote)System.exit(0); Window w=SwingUtilities.getWindowAncestor(this);
                 if(w!=null)w.dispatchEvent(new WindowEvent(w,WindowEvent.WINDOW_CLOSING));
             });
         }
@@ -485,9 +485,9 @@ public class MazeGame extends JPanel {
             if(!test&&mode==Mode.PLAY&&!pending){
                 long now=System.nanoTime();tick((now-previous)*1e-9);previous=now;
             }
-            if(mode==Mode.PLAY||screen==null||dirty)render();
+            if(!remote){if(mode==Mode.PLAY||screen==null||dirty)render();
             if(screen!=null)g.drawImage(screen,0,0,w,h,null);
-            else {g.setColor(DARK);g.fillRect(0,0,w,h);label(g,"正在进入遗迹…",w/2,h/2,26,GOLD);g.dispose();return;}
+            else {g.setColor(DARK);g.fillRect(0,0,w,h);label(g,"正在进入遗迹…",w/2,h/2,26,GOLD);g.dispose();return;}}
             if(hurt>0){
                 g.setPaint(new RadialGradientPaint(w*.5f,h*.5f,max(1,w*.59f),new float[]{0,.5f,1},new Color[]{new Color(0,true),new Color(0,true),new Color(184,12,1,(int)(hurt*315))}));
                 g.fillRect(0,0,w,h);
@@ -499,7 +499,7 @@ public class MazeGame extends JPanel {
         else if(mode==Mode.GUIDE)guide(g);
         else if(mode==Mode.PLAY)weave.hud(g);
         else overlay(g);
-        if(metrics&&mode==Mode.PLAY){
+        if(!remote&&metrics&&mode==Mode.PLAY){
             g.setFont(new Font(FONT,Font.PLAIN,15));
             String text=(fps==0?"…":fps)+" FPS    "+width+" × "+height+"    "+gpu;
             g.setColor(DARK);g.fillRect(12,14,g.getFontMetrics().stringWidth(text)+24,30);
@@ -511,7 +511,7 @@ public class MazeGame extends JPanel {
     ExecutorService audio=Executors.newFixedThreadPool(4,r->{Thread t=new Thread(r);t.setDaemon(true);return t;});
     Set<SourceDataLine> lines=ConcurrentHashMap.newKeySet();
     void sound(int id){
-        if(test||audio.isShutdown())return;
+        if((test&&!remote)||audio.isShutdown())return;
         audio.execute(()->{
             try(SourceDataLine line=AudioSystem.getSourceDataLine(new AudioFormat(22050,16,1,true,false))){
                 lines.add(line);
@@ -653,5 +653,8 @@ public class MazeGame extends JPanel {
         });
     }
 }
+
+
+
 
 
