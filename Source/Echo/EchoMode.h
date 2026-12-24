@@ -21,7 +21,11 @@ public:
  FSocket* Link=nullptr;
  TArray<uint8> Buffer;
  TMap<int,class UInstancedStaticMeshComponent*> Scene;
- TMap<int,UStaticMesh*> Assets;
+ TMap<int,TArray<class UPoseableMeshComponent*>> Actors;
+ TArray<FVector> Sockets;
+ class USkyLightComponent* Ambient=nullptr;
+ double LastPacket=0;
+ int LightFrame=0;
  TArray<class UPointLightComponent*> Lamps;
  class ACameraActor* Eye=nullptr;
  UPROPERTY() TObjectPtr<UTexture2D> Overlay;

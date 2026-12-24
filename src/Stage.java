@@ -19,17 +19,47 @@ class Stage extends Bridge {
   for(int i=0;i<wall.length;i++){
    if(solid(i)){put(1002,at(i).up(.605),.997,.997,1.355,0);continue;}
    P p=at(i);
-   if(!contains(weave.bridge,i))put(4+100*rand.nextInt(3),p.up(-.026-rand.nextDouble()*.0015),1.002,1.002,.052,rand.nextInt(4)*PI/2);
-   else put(6,p.up(-.32),1,1,.48,0);
+   if(!contains(weave.bridge,i)){
+    put(1002,p.up(-.042),1.001,1.001,.044,0);
+    for(int b=0;b<4;b++){
+     double left=-.5;
+     for(int a=0;a<4;a++){
+      double end=a==3?.5:(a-1)*.25+(rand.nextDouble()-.5)*.092;
+      pose(4,p.add((left+end)*.5,(b-1.5)*.25,-.017-rand.nextDouble()*.0026),end-left+.001,.251,.034,rand.nextBoolean()?PI:0,.006*(rand.nextDouble()-.5),.005*(rand.nextDouble()-.5));
+      left=end;
+     }
+    }
+   }
+   else {
+    put(6,p.up(-.32),1,1,.48,0);
+    put(1002,p.up(-.58),1.06,1.06,.16,0);
+    put(84,p.up(-.32),1,1,.025,0);
+    for(int side=0;side<4;side++){
+     double angle=side*PI/2;
+     put(1002,p.go(.516,angle).up(-.29),.048,1.06,.574,angle);
+    }
+   }
    for(int k=0;k<4;k++){
     if(!solid(i+dirs[k]))continue;
     double t=k*PI/2;P q=p.go(.5,t-PI/2);
     
-    put(1+100*rand.nextInt(3),q.go(.047,t-PI/2).up(.646),1.009,.174,1.31,t);
+    for(int b=0;b<4;b++){
+     double left=-.5;
+     for(int a=0;a<3;a++){
+      double end=a==2?.5:(a-.5)/3.+(rand.nextDouble()-.5)*.125;
+      put(1,q.go((left+end)*.5,t).go(.014+rand.nextDouble()*.022,t-PI/2).up(.159+b*.326),end-left+.003,.079,.331,t);
+      left=end;
+     }
+    }
+    if(rand.nextInt(6)==0)put(5,q.go(.146,t+PI/2).up(.025),.31,.21,.062,t);
     put(3,q.go(.05,t-PI/2).up(1.3),1.006,.217,.053,t);
-    put(2,q.up(.031),1.003,.119,.072,t);
+    for(int j=-2;j<=2;j++)put(2,q.go(j*.2,t).up(.041),.201,.101,.091,t);
     int r=rand.nextInt(15);
-    if(r<2||i==start&&k==0)put(10,q.go(.128,t+PI/2).up(.4),.128,.196,.292,t);
+    if(r<2||i==start&&k==0||span(i,start)==1&&solid(i+dirs[(k+2)%4])&&k<2||span(i,start)==2&&k>=2){
+     P lamp=q.go(.111,t+PI/2).up(.39);
+     put(10,lamp,.128,.196,.292,t);
+     put(1003,lamp.go(.035,t+PI/2).up(.004),0,0,0,0);
+    }
     else if(r<6)put(8,q.go(.045,t+PI/2).up(1.054),.18,.048,.49,t);
     else if(r<10)put(r==6?5:7,q.go(.098,t+PI/2).up(.019),.21,.091,.048,t);
    }
@@ -38,7 +68,7 @@ class Stage extends Bridge {
  }
  boolean contains(int[] l,int i){for(int v:l)if(i==v)return true;return false;}
  boolean solid(int i){return wall[i]!=0&&!contains(weave.gate,i)&&!contains(weave.bridge,i);}
- P optic(int i){P p=at(i);return p.up(.34-.25*max(0,min(1,(.53-hypot(p.x-x,p.y-y))/.32)));}
+ P optic(int i){P p=at(i);return p.up(.34);}
  void beam(P a,P b,int id){
   double dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
   pose(-id,new P((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2),hypot(hypot(dx,dy),dz),.013,.013,atan2(dy,dx),atan2(dz,hypot(dx,dy)),0);
@@ -47,23 +77,25 @@ class Stage extends Bridge {
   buf=data;total=0;
   double[] a=new double[1410];if(world)weave.state(a);
   double eye=.205+a[90]+(bob?.003*bounce*sin(phase):0);
-  data.putInt(reset?1:0);
+  data.putInt((reset?1:0)|(toggle?2:0));toggle=false;
   for(double v:library>=0?new double[]{0,0,0,0,0}:new double[]{x,y,eye,yaw,pitch})data.putFloat((float)v);
   int pos=data.position();data.putInt(0);
   if(library>=0){double[] e=entries[library];put(-(int)e[0],new P(.8,0,0),.56*e[1],.56*e[2],.56*e[3],turn*PI/180-PI/2);}
   else if(world){
    if(reset)buildMaze();
    P horizon=new P(x,y,0);
-   put(-79,horizon.go(13,.74).up(9),2.2,2.2,2.2,0);
+   put(-78,horizon,120,120,120,0);
    for(int j=0;j<8;j++){
     double a0=j*PI/4;
     put(-80,horizon.go(16,a0).up(-1.4),14,.53,8+sin(a0*3),a0+PI/2);
    }
    P mid=at(weave.mid);
    for(int j=0;j<4;j++)if(((int)a[94]&(1<<j))==0)put(-44,mid.go(2,(j-1)*PI/2).up(.355),.842,.064,.71,j*PI/2);
-   if(a[10]>0)put(-89,mid.up(.416),.53,.06,.53,elapsed*.1);
+   if(a[10]>0)put(-45,mid.up(.416),.53,.06,.53,elapsed*.1);
    put(-46,mid.up(.416),.827,.153,.827,0);
-   double cut=pow(sin(PI*max(0,min(1,pulse*2))),2),side=.054-.104*cut;
+   double swing=max(0,min(1,1-pulse*2));
+   double cut=swing<.16?-.12*sin(PI*swing/.16):pow(sin(PI*(swing-.16)/.84),2);
+   double side=.054-.104*cut+(bob?.002*bounce*cos(phase/2):0);
    P hand=new P(x,y,eye).go(.15*cos(pitch)+.024*sin(pitch),yaw).go(side,yaw+PI/2).up(.15*sin(pitch)-.024*cos(pitch)+.017*cut);
    pose(-17,hand,.059,.016,.125,yaw-1.22,pitch*.56-.2,-.26-cut*1.4);
    pose(-18,hand.go(-.009+.07*sin(pitch),yaw).go(-.021+.049*cut,yaw+PI/2).up(-.074*cos(pitch)+.03*cut),.033,.033,.087,yaw,pitch-.22,.67+.44*cut);
@@ -78,10 +110,10 @@ class Stage extends Bridge {
    }
    if(a[79]>=0)put(-74,optic((int)a[79]).up(.184),.196,.07,.43,elapsed*.24);
    for(int j=0;j<guards.length;j++){
-    Guard g=guards[j];double hit=max(0,g.stun-1.18)/.32;
-    if(g.hits>=2&&hit<=0)continue;
+    Guard g=guards[j];double hit=g.stun>1.5?0:max(0,g.stun-1.18)/.32;
+    if(g.hits>=2)continue;
     double dir=atan2(y-g.b,x-g.a),step=sin(elapsed*6+j);
-    pose(-28,new P(g.a,g.b,.25+.012*step-(g.hits>=2?.27*(1-hit):0)).go(.08*max(0,g.cool-.9)/.3-.068*sin(PI*g.windup/.38),dir),.316,.172,.472,dir-PI/2,.22*hit-.3*sin(PI*g.windup/.38),.04*step);
+    pose(-28,new P(g.a,g.b,.25+.012*step).go(.08*max(0,g.cool-.9)/.3-.068*sin(PI*g.windup/.38),dir),.316,.172,.472,dir-PI/2,.22*hit-.3*sin(PI*g.windup/.38),.04*step);
    }
    P hub=at((int)a[1400]);double z=a[1407],u=0;
    put(-63,hub.up(z-.23),.38,.38,.36,0);
@@ -110,9 +142,9 @@ class Stage extends Bridge {
     P p=at((int)a[104+i]),v=at((int)a[109+i]),m=optic((int)a[119+i]);
     pose(-52,p,.485,.029,.485,0,0,PI/2);
     for(int j=0;j<=i;j++)put(-51,p.go(.14,2*PI*j/(i+1)).up(.03),.035,.035,.042,0);
-    if(hypot(p.x-x,p.y-y)>.235)put(-53,p.up(.285+.03*sin(elapsed*2+i)),.19,.17,.227,elapsed*.44);
+    put(-53,p.up(.285+.03*sin(elapsed*2+i)),.19,.17,.227,elapsed*.44);
     boolean open=((int)a[95]&(1<<i))!=0;
-    v=v.up(-.183*max(0,min(1,(.51-hypot(v.x-x,v.y-y))/.31)));
+    
     put(-54,v.up(.113),.226,.212,.22,PI/2);pose(-55,v.up(.242),.339,.11,.339,0,open?.785:0,0);
     put(-56,at((int)a[114+i]).up(open?-.042:-.456),.988,.988,.092,0);
     double ang=((int)a[96]&(1<<i))!=0?.785:-.785;
@@ -131,6 +163,9 @@ class Stage extends Bridge {
   data.putInt(pos,total);
  }
 }
+
+
+
 
 
 

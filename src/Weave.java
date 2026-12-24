@@ -270,7 +270,12 @@ final class Weave {
         if(lift>=1.54&&up)return hypot(x-g.cx(tower),y-g.cy(tower))<.381;
         if(up||lift>0)return false;
         for(int i:new int[]{-1,1})for(int j:new int[]{-1,1})
-            if(g.wall[(int)(y+.107*j)*n+(int)(x+.107*i)]!=0)return false;
+            {
+             int c=(int)(y+.107*j)*n+(int)(x+.107*i);
+             if(g.wall[c]==0)continue;
+             int k=at(gate,c);
+             if(k<0||abs((k%2==0?y-g.cy(c):x-g.cx(c)))<.143)return false;
+         }
         return true;
     }
     void resetPosition(){
@@ -656,7 +661,7 @@ final class Weave {
         if(j>=0&&!bit(passed,LIGHT))s="F   转镜 "+(j+1)+"    →    "+list(coupling[j]);
         if(signal>0&&!found)s="上次钟声   "+echoDist+" 格";
         if(c==tower&&found)s=!up?"F   登台":bit(passed,BELL)?"F   降下":aligned()?"F   合月":cos(g.yaw-azimuth())<.9?"寻找双环    ·    R 降下":abs(lateral()-offset)<.111?"瞄准圆心":lateral()<offset?"D   右移":"A   左移";
-        for(int k=0;k<4;k++)if(g.span(c,gate[k])==1&&!bit(passed,k))s=name[k]+"   ·   尚未点亮";
+        for(int k=0;k<4;k++)if(g.span(c,gate[k])<=1&&!bit(passed,k))s=name[k]+"   ·   尚未点亮";
         if(g.span(c,mid)<=1&&g.count<need)s="星门   "+g.count+" / "+need;
         if(landing(c)&&!inSky())s="F   登上转桥";
         if(inSky()){

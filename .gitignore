@@ -22,3 +22,14 @@
 *.err
 /*.png
 /paths.txt
+
+/Originals/
+/Patched/
+/Ship141/
+/Input141/
+/manifest*.json
+/pub14*.ps1
+
+/UE5_Nocturne_Forge_Pack/
+/new.jpg
+/.RuneEchoes-sensitivity

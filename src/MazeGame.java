@@ -360,6 +360,23 @@ public class MazeGame extends JPanel {
     static final String DISPLAY=new Font("SimSun",0,26).canDisplay('廊')?"SimSun":FONT;
     static final Color PEARL=new Color(0xf7eed8),MIST=new Color(0xc5d1d6);
     int submenu,focus;
+    int sensitivity=100, sliderIndex=-1;
+    final java.nio.file.Path prefs=java.nio.file.Paths.get(System.getProperty("user.home"),".RuneEchoes-sensitivity");
+    void loadSensitivity(){
+        try{sensitivity=max(10,min(1500,Integer.parseInt(java.nio.file.Files.readString(prefs).trim())));}catch(Exception ignored){}
+    }
+    void adjust(int value){
+        sensitivity=max(10,min(1500,value));
+        try{java.nio.file.Files.writeString(prefs,Integer.toString(sensitivity));}catch(java.io.IOException ignored){}
+    }
+    void slider(Graphics2D g,int x,int y){
+        sliderIndex=buttons.size();
+        row(g,x,y,"",()->adjust(100));
+        print(g,"灵敏度   "+sensitivity+"%",x,y-1,18,PEARL);
+        int pos=x-90+(sensitivity-10)*180/1490;
+        g.setColor(MIST);g.fillRect(x-90,y+11,180,2);
+        g.setColor(GOLD);g.fillRect(x-90,y+11,pos-x+90,2);star(g,pos,y+12,7,GOLD);
+    }
     double time(){return System.nanoTime()*1e-9;}
     void print(Graphics2D g,String s,int x,int y,int size,Paint c){
         g.setFont(new Font(DISPLAY,Font.PLAIN,size));
@@ -397,12 +414,12 @@ public class MazeGame extends JPanel {
             g.fillRect(x-140,y-22,280,44);
             thread(g,x,y+21,135);star(g,x-104,y,8,GOLD);star(g,x+104,y,8,GOLD);
         }
-        print(g,text,x,y+8,23,i==focus?PEARL:MIST);
+        print(g,text,x,y+8,23,i==focus?GOLD:MIST);
         buttons.add(new Button(new Rectangle(x-138,y-23,276,46),action));
     }
     void sub(int i){submenu=i;focus=0;buttons.clear();repaint();}
     void title(Graphics2D g){
-        double t=time();
+        double t=remote?0:time();
         for(int j=0;j<54;j++){
             int x=(int)(670+590*abs(sin(j*891.17)) + 9*sin(t*.35+j));
             int y=620-(int)((t*(3+j%7)+j*123.66)%520);
@@ -422,8 +439,8 @@ public class MazeGame extends JPanel {
         }else if(submenu==2){
             row(g,x,374,full?"切换窗口":"切换全屏",this::fullscreen);
             row(g,x,430,bob?"步伐起伏  开":"步伐起伏  关",()->bob=!bob);
-            row(g,x,486,"操作",this::help);
-            row(g,x,542,"返回",()->sub(0));
+            slider(g,x,486);row(g,x,542,"操作",this::help);
+            row(g,x,598,"返回",()->sub(0));
         }else{
             row(g,x,362,"深廊迷宫",()->sub(1));
             row(g,x,422,"设置",()->sub(2));
@@ -453,11 +470,11 @@ public class MazeGame extends JPanel {
         boolean win=mode==Mode.WIN;
         crest(g,x,125,.9);print(g,win?"星门彼岸":"暂 停",x,229,45,PEARL);
         label(g,"深廊迷宫     "+clockText(),x,275,16,GOLD);
-        int y=355;
+        int y=win?355:321;
         if(!win){
             label(g,"H   提示",x,652,16,MIST);
             row(g,x,y,"继续",()->change(Mode.PLAY));
-            row(g,x,y+=52,"操作",this::help);
+            slider(g,x,y+=52);row(g,x,y+=52,"操作",this::help);
             row(g,x,y+=52,full?"窗口":"全屏",this::fullscreen);
             y+=52;
         }
@@ -470,7 +487,7 @@ public class MazeGame extends JPanel {
         int w=getWidth(),h=getHeight();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-        buttons.clear();
+        buttons.clear();sliderIndex=-1;
         if(library>=0){exhibit(g,w,h);g.dispose();return;}
         boolean menu=mode==Mode.MENU||mode==Mode.GUIDE&&back==Mode.MENU;
         if(menu){
@@ -491,7 +508,7 @@ public class MazeGame extends JPanel {
 
         }
         double s=uiScale();g.translate((w-1280*s)/2,(h-720*s)/2);g.scale(s,s);
-        if(mode==Mode.MENU){title(g);g.setColor(new Color(215,195,154));g.setFont(new Font("Microsoft YaHei",0,15));g.drawString("F8   遗迹图鉴",26,h-24);}
+        if(mode==Mode.MENU){title(g);g.setColor(new Color(215,195,154));g.setFont(new Font("Microsoft YaHei",0,15));g.drawString("F8   遗迹图鉴",26,696);}
         else if(mode==Mode.GUIDE)guide(g);
         else if(mode==Mode.PLAY)weave.hud(g);
         else overlay(g);
@@ -569,6 +586,7 @@ public class MazeGame extends JPanel {
         if(k==VK_F3){metrics=!metrics;return;}
         if(k==VK_F11){fullscreen();keys.add(k);return;}
         if(mode!=Mode.PLAY&&!buttons.isEmpty()){
+            if(focus==sliderIndex&&(k==VK_LEFT||k==VK_RIGHT)){adjust(sensitivity+(k==VK_LEFT?-5:5));return;}
             if(k==VK_UP||k==VK_DOWN){focus=Math.floorMod(focus+(k==VK_UP?-1:1),buttons.size());repaint();return;}
             if(k==VK_ENTER){buttons.get(focus%buttons.size()).action.run();repaint();return;}
         }
@@ -649,6 +667,7 @@ public class MazeGame extends JPanel {
         });
     }
 }
+
 
 
 
