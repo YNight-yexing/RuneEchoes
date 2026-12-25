@@ -1,6 +1,6 @@
 # 深廊 · 符文回响
 
-一款第一人称迷宫解谜游戏。循着钟声找到观测台，转动水轮改变桥位，在星线与光路之间寻找回到中心的路。
+一款第一人称迷宫解谜游戏，基于 Unreal Engine 5.9 引擎。循着钟声找到观测台，转动水轮改变桥位，在星线与光路之间寻找回到中心的路。
 
 **[下载 v15.1 · Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.1/RuneEchoes-15.1-Win64.zip)**　[所有版本](https://github.com/YNight-yexing/RuneEchoes/releases)　[更新记录](CHANGELOG.md)　[构建指南](docs/BUILD.md)
 
