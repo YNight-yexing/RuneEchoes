@@ -446,7 +446,7 @@ public class MazeGame extends JPanel {
         g.setColor(new Color(3,14,25));g.fillRect(x-74,269,148,38);
         print(g,"符 文 回 响",x,296,23,PEARL);
         if(submenu==1){
-            for(int i=0;i<3;i++){int j=i;row(g,x,369+i*51,LEVEL[i]+(i==2?"   ·   四印":"   ·   任选两印"),()->begin(j,demo?DEMO:System.currentTimeMillis()));}
+            for(int i=0;i<3;i++){int j=i;row(g,x,369+i*51,LEVEL[i],()->begin(j,demo?DEMO:System.currentTimeMillis()));}
             row(g,x,522,demo?"固定种子":"随机种子",()->demo=!demo);
             row(g,x,573,"返回",()->sub(0));
         }else if(submenu==2){
