@@ -87,7 +87,7 @@ final class Weave {
         if(ride>=0||turn>0)return;
         tip=0;hint=0;g.notice=0;
         if(landing(c)){
-            if(!upstairs&&!cord.isEmpty()&&!bit(passed,STAR)){g.say("先完成星线或按 R 收线");return;}
+            if(!upstairs&&!cord.isEmpty()&&!bit(passed,STAR)){g.say("R 收线后登梯");return;}
             ride=c;rising=!upstairs;g.x=g.cx(c);g.y=g.cy(c);g.sound(3);g.notice=0;
             if(rising){g.yaw=atan2(g.cy(hub)-g.y,g.cx(hub)-g.x);g.pitch=-.09;}
         }else if(c==hub){
@@ -95,11 +95,11 @@ final class Weave {
         }else if(c==sun||c==sluice){
             if(c==sluice&&(!needSluice()||!aimed(c)))return;
             if(!aimed(c)){g.say("瞄准高处的紫环");return;}
-            if(c==sun){focused=true;refreshBeam();g.say("日轮已点燃   ·   沿光路调镜");}
+            if(c==sun){focused=true;refreshBeam();g.say("日轮已亮   ·   调镜");}
             else {
                 diverted=true;water=phaseMask(1-firstTide);bank=-1;updateWater();refreshBeam();
                 if(crossed==3){completeTide();return;}
-                g.say("换潮成功，"+(nextBridge()+1)+" 号桥已升起   ·   回桥心按 F 转向，再乘电梯下楼");
+                g.say("换潮成功   ·   "+(nextBridge()+1)+" 号桥升起");
             }
             g.sound(4);
         }
@@ -340,45 +340,44 @@ final class Weave {
     }
     String bridgeChanges(int j,int after){
         int raised=links[j]&after, lowered=links[j]&~after;
-        return (raised==0?"":list(raised).replace(" ","、")+" 号桥升起")
-            +(raised!=0&&lowered!=0?"，":"")+(lowered==0?"":list(lowered).replace(" ","、")+" 号桥降下");
+        return (raised==0?"":numbers(raised)+" 号桥"+(after==water?"已升":"升起"))+
+            (raised!=0&&lowered!=0?"   ":"")+(lowered==0?"":numbers(lowered)+" 号桥"+(after==water?"已降":"降下"));
     }
+    String numbers(int mask){return list(mask).replace(" ","、");}
     boolean needSluice(){return firstTide>=0&&!diverted&&!bit(passed,TIDE);}
     String tideGoal(){
         if(bit(passed,TIDE))return "潮汐已完成";
-        if(needSluice())return inSky()?"去蓝色「闸」处瞄准蓝环换潮":"乘电梯上转桥，去蓝色水闸换潮";
+        if(needSluice())return inSky()?"前往蓝色水闸":"乘电梯去水闸";
         int i=nextBridge();
-        if(activeBridge()==i)return "走过 "+(i+1)+" 号桥，到达对岸";
+        if(activeBridge()==i)return "通过 "+(i+1)+" 号桥";
         int diff=water^phaseMask(i);
-        String raise=list(diff&~water).replace(" ","、");
-        return (raise.isEmpty()?"":"升起 "+raise+" 号桥")+
-            ((diff&water)==0?"":(raise.isEmpty()?"":"，")+"降下 "+(2-i)+" 号桥");
+        return ((diff&~water)==0?"":"升起 "+numbers(diff&~water)+" 号桥")+
+            ((diff&water)==0?"":"   降下 "+(2-i)+" 号桥");
     }
     String tideHint(){
-        if(bit(passed,TIDE))return "潮汐已完成，穿过蓝色门返回中心";
-        if(inSky())return skyGuide(g.cell(),true);
-        if(needSluice())return "在地图「升」处按 F 上楼，到「转」处按 F，走向蓝色「闸」";
+        if(bit(passed,TIDE))return "穿过蓝门返回中心";
+        if(inSky())return diverted&&across?"桥心转向 → 乘电梯下楼":skyGuide(g.cell(),true);
+        if(needSluice())return "乘电梯 → 桥心转向 → 蓝台换潮";
         int i=nextBridge();
-        if(activeBridge()==i)return tideGoal()+"，中途折返不算过桥";
-        if(hint>=3)return "依次转动这些水轮各一次   "+list(advice(links,water^phaseMask(i))).replace(" "," → ");
-        if(hint==2)return "目标为 "+(2-i)+" 号桥降下，其余升起   ·   还需"+tideGoal();
-        return (crossed==0?"先过任意一座主桥":"已过的桥无需重走")+"   ·   1、2 号桥一升一降，其他桥全部升起";
+        if(activeBridge()==i)return tideGoal()+"，走到对岸";
+        if(hint>=3)return "水轮顺序   "+list(advice(links,water^phaseMask(i))).replace(" "," → ");
+        if(hint==2)return "仅降下 "+(2-i)+" 号桥，其余升起";
+        return "1、2 号桥一升一降，其余升起";
     }
     String skyGuide(int c,boolean tide){
-        if(ride>=0)return rising?"电梯上升中，出电梯后直走到桥心":"电梯下降中";
-        if(turn>0)return "转桥旋转中，请稍候";
+        if(ride>=0)return rising?"上升中":"下降中";
+        if(turn>0)return "转向中";
         boolean back=tide&&!needSluice();
-        if(landing(c)&&across)return "按 F 乘电梯返回地面";
-        if(landing(c))return back?"按 F 返回地面   ·   "+tideGoal():"直走到桥心按 F 转向   ·   F 可下楼";
-        if(c==hub)return !across?"按 F 旋转桥面，接通蓝台和紫台":back?"按 F 转回电梯方向":"沿蓝色桥面去水闸，沿紫色桥面去日环";
-        if(c==sun)return tide?"穿过桥心，去另一端的蓝色水闸":focused?"日轮已亮，回桥心按 F 转向":"瞄准天上的紫环，按 F 聚光";
+        if(landing(c))return back?"F 下楼":"F 下楼   ·   前方桥心";
+        if(c==hub)return !across?"F 旋转桥面":back?"F 转向电梯":"F 转向   ·   蓝闸 / 紫环";
+        if(c==sun)return tide?"前往对面蓝台":focused?"返回桥心":aimed(c)?"F 聚光":"瞄准紫环";
         if(c==sluice){
-            if(back)return (diverted?"已换潮":crossed==0?"先在地面走过 1 或 2 号桥":"已过桥，还需在地面调好桥位")+"   ·   回桥心按 F 转向，乘电梯下楼";
-            if(g.dist(c)>.215)return "走到蓝色圆盘中央";
-            return aimed(c)?"按 F 换潮，升起 "+(nextBridge()+1)+" 号桥":"面向桥外低头，瞄准下方蓝环后按 F 换潮";
+            if(back)return diverted?"返回桥心":crossed==0?"先在地面过桥":"下楼调整桥位";
+            if(g.dist(c)>.215)return "站到蓝台中央";
+            return aimed(c)?"F 换潮":"低头瞄准蓝环";
         }
-        if(!across)return back?"走到金色电梯处，按 F 下楼":"走到桥心按 F 旋转桥面";
-        return back?"回桥心按 F 转向，再乘电梯下楼":tide?"沿蓝色桥面走到水闸":"沿紫色桥面走到日环";
+        if(!across)return back?"乘电梯下楼":"前往桥心";
+        return back?"返回桥心":tide?"前往蓝台":"前往紫台";
     }
     void completeTide(){
         water=all;updateWater();finish(TIDE);
@@ -391,7 +390,7 @@ final class Weave {
     }
     void refreshBeam(){
         boolean on=trace();
-        if(on&&!linked&&!bit(passed,LIGHT))g.say(shade<0?"光路已接通   ·   在日或月留影":shade==source?"光路已通   ·   去月端合光":"光路已通   ·   去日端合光");
+        if(on&&!linked&&!bit(passed,LIGHT))g.say(shade<0?"光路已通   ·   日月留影":shade==source?"前往月端合光":"前往日端合光");
         linked=on;
     }
     int nextStar(){return (at(star,origin)+starsTouched())%len;}
@@ -409,7 +408,7 @@ final class Weave {
                     &&bank+c==2*previous&&g.span(c,previous)==1){
                 crossed|=1<<i;
                 checkTide();
-                if(!bit(passed,TIDE))g.say("桥 "+(i+1)+" 已渡   ·   "+tideGoal());
+                if(!bit(passed,TIDE))g.say((i+1)+" 号桥已渡   ·   "+(needSluice()?"前往水闸":"调整桥位"));
             }
             bank=at(bridge,c)>=0?previous:-1;
         }
@@ -421,7 +420,7 @@ final class Weave {
             }else if(cord.contains(c)){
                 cord.clear();g.say("星线相交   ·   重新起笔");g.sound(2);
             }else if(at(star,c)>=0&&c!=star[nextStar()]){
-                g.say("星序有误   ·   退回或 R 收线");cord.add(c);
+                g.say("星序有误   ·   原路退回");cord.add(c);
             }else cord.add(c);
         }
         previous=c;hint=0;tip=0;
@@ -482,14 +481,14 @@ final class Weave {
             else g.notice=0;
         }else if(c==source||c==receiver){
             if(shade==c){shade=-1;g.say("残影已收回");}
-            else if(shade<0){shade=c;g.sound(6);g.say("残影已留   ·   到另一端合光");}
+            else if(shade<0){shade=c;g.sound(6);g.say("已留影   ·   去对端合光");}
             else if(linked)finish(LIGHT);
-            else g.say(focused?"残影仍在   ·   先接通光路":"登上高架紫台点燃日轮");
+            else g.say(focused?"先接通光路":"前往紫台聚光");
         }else if(j>=0){
             rotateValve(j);water^=links[j];updateWater();g.sound(3);
             bank=-1;
             refreshBeam();checkTide();
-            if(!bit(passed,TIDE))g.say("水轮 "+(j+1)+"   ·   "+bridgeChanges(j,water)+"   ·   "+tideGoal());
+            if(!bit(passed,TIDE))g.say(bridgeChanges(j,water));
         }else if(m>=0){
             glass^=coupling[m];g.sound(7);
             refreshBeam();
@@ -567,19 +566,19 @@ final class Weave {
     void ask(){
         int k=g.mapMode==1?focus:current();
         if(selected!=k){selected=k;hint=0;}
-        hint=min(3,hint+1);tip=9;
+        hint=min(3,hint+1);tip=6;
     }
     String advice(){
-        if(inSky()&&g.mapMode==0&&g.cell()==sluice)return skyGuide(sluice,true);
+        if(inSky()&&g.mapMode==0&&g.cell()==sluice&&!needSluice()&&!diverted)return crossed==0?"下楼走过 1 或 2 号桥":"下楼调水轮";
         if(selected==TIDE)return tideHint();
         if(inSky()&&g.mapMode==0)return skyGuide(g.cell(),current()==TIDE);
-        if(selected==LIGHT&&!focused)return "地图金色升台按 F 登高，在桥心转向，去紫台瞄准日环";
+        if(selected==LIGHT&&!focused)return "乘电梯 → 桥心转向 → 紫台聚光";
         if(bit(passed,selected))return "已点亮   ·   由同色门进入中心";
         return switch(selected){
-            case STAR -> !cord.isEmpty()?starGuide()+(hint==3?"   ·   参照地图虚线":""):new String[]{"任意星起笔，按编号递增，末星后接 1","沿原路退回能撤销，闭环不能自交","顺金色虚线，按星序绕回起点"}[hint-1];
+            case STAR -> !cord.isEmpty()?starGuide()+(hint==3?"   ·   参照地图虚线":""):new String[]{"按序连星，末星接 1","原路撤回，避免交叉","沿金色虚线闭环"}[hint-1];
             case LIGHT -> linked?(shade<0?"在日或月按 F 留影":"去"+(shade==source?"月":"日")+"端按 F 合光"):
-                new String[]{"日月两端需要同时有人，F 可留影","斜镜会带动相邻镜，沿光路观察","仍需转动的镜面   "+list(advice(coupling,glass^goalMask))}[hint-1];
-            default -> found?"登台后侧移让双环同心，面向圆心按 F":new String[]{"挥剑听回声，数字是沿通路到钟台的格数","在路口试探几步，距离变小就继续","绿点标出钟台，近身挥剑后按 F 登高"}[hint-1];
+                new String[]{"日月两端各需一人","转镜会带动邻镜","转镜顺序   "+list(advice(coupling,glass^goalMask))}[hint-1];
+            default -> found?"侧移对齐双环，F 合月":new String[]{"挥剑测距，寻找钟台","朝距离减小处走","去绿点挥剑，F 登台"}[hint-1];
         };
     }
     void glyph(Graphics2D p,int k,int x,int y,int r){
@@ -688,12 +687,21 @@ final class Weave {
             }
             g.thread(a,962,322,163);
             g.label(a,new String[]{bit(passed,STAR)?"星线已闭合":cord.isEmpty()?"任选起点，按编号递增":starGuide(),tideGoal(),focused?"日月留影   ·   接通光路":"登上紫台，瞄准日环","挥剑测距，循声登台"}[focus],964,355,16,ink[focus]);
-            if(focus==TIDE)g.label(a,"桥 1 "+(bit(crossed,0)?"已渡":"未渡")+"   桥 2 "+(bit(crossed,1)?"已渡":"未渡")+"    圆圈是水轮，方块是桥",963,534,15,ink[TIDE]);
-            if(focus==LIGHT)g.label(a,(shade<0?"未留影":shade==source?"日端留影":"月端留影")+(linked?"   ·   光路已通":"   ·   光路未通"),963,534,15,ink[LIGHT]);
-            if(focus==TIDE||focus==LIGHT)for(int j=0;j<len;j++){
-                String status=focus==TIDE?(bit(water,j)?"升":"沉"):(bit(glass,j)?"＼":"／");
-                g.label(a,focus==TIDE?"桥 "+(j+1)+(bit(water,j)?" 已升起":" 已降下")+"     水轮 "+(j+1)+" 切换桥 "+list(links[j]).replace(" ","、"):(j+1)+"   "+status+"    →    "+list(coupling[j]),961,396+j*28,15,MazeGame.WHITE);
+            if(focus==TIDE){
+                g.label(a,"方块 · 桥位",852,384,14,MazeGame.DIM);
+                g.label(a,"圆圈 · 水轮",958,384,14,MazeGame.DIM);
+                g.label(a,"联动桥号",1070,384,14,MazeGame.DIM);
+                for(int j=0;j<len;j++){
+                    int y0=409+j*24;
+                    g.label(a,(j+1)+"   "+(bit(water,j)?"升":"降"),852,y0,15,bit(water,j)?ink[TIDE]:MazeGame.MIST);
+                    g.label(a,""+(j+1),958,y0,15,ink[TIDE]);
+                    g.label(a,numbers(links[j]),1070,y0,15,MazeGame.WHITE);
+                }
+                for(int j=0;j<2;j++)g.label(a,(j+1)+" 号桥   "+(bit(crossed,j)?"已渡":"未渡"),893+j*140,538,15,bit(crossed,j)?ink[TIDE]:MazeGame.MIST);
             }
+            if(focus==LIGHT)g.label(a,(shade<0?"未留影":shade==source?"日端留影":"月端留影")+(linked?"   ·   光路已通":"   ·   光路未通"),963,534,15,ink[LIGHT]);
+            if(focus==LIGHT)for(int j=0;j<len;j++)
+                g.label(a,(j+1)+"   "+(bit(glass,j)?"＼":"／")+"    →    "+list(coupling[j]),961,396+j*28,15,MazeGame.WHITE);
             if(focus==STAR)g.label(a,"已连  "+starsTouched()+" / "+len+(bit(passed,STAR)?"":"    R  收线"),963,410,16,MazeGame.WHITE);
             if(focus==BELL)g.label(a,found?"钟台已现":echoDist<0?"左键   回响":"上次回响   "+echoDist+" 格",963,410,16,MazeGame.WHITE);
             g.label(a,"↑  ↓   切换     H   提示     M   收起",960,568,15,MazeGame.MIST);
@@ -717,17 +725,17 @@ final class Weave {
         for(int i=0;i<4;i++){glyph(p,i,44+i*27,624,6);if(bit(passed,i))p.fillOval(42+i*27,622,5,5);}
         int c=g.cell(),i=at(valve,c),j=at(mirror,c);
         String s="";
-        if(age<7&&cord.isEmpty())s=(need==2?"任选两印":"集齐四印")+"，返回中心    ·    M  地图";
-        if(at(star,c)>=0&&cord.isEmpty()&&!bit(passed,STAR))s="F   织星起笔   ·   "+(at(star,c)+1);
+        if(age<4&&cord.isEmpty())s="M 地图   ·   "+(need==2?"任选两印":"集齐四印");
+        if(at(star,c)>=0&&cord.isEmpty()&&!bit(passed,STAR))s="F 连星 "+(at(star,c)+1);
         if((c==source||c==receiver)&&!bit(passed,LIGHT))s=shade<0?"F   留影":shade==c?"F   收回残影":linked?"F   合光":"光路未通";
-        if(at(bridge,c)>=0&&!bit(passed,TIDE))s=at(bridge,c)<2&&!bit(crossed,at(bridge,c))?"继续走到对岸，记录过桥进度":tideGoal();
-        if(i>=0&&!bit(passed,TIDE))s="F 转动水轮 "+(i+1)+"   ·   将使 "+bridgeChanges(i,water^links[i]);
+        if(at(bridge,c)>=0&&!bit(passed,TIDE))s=at(bridge,c)<2&&!bit(crossed,at(bridge,c))?"走到对岸":tideGoal();
+        if(i>=0&&!bit(passed,TIDE))s="F 水轮 "+(i+1)+"   ·   "+bridgeChanges(i,water^links[i]);
         if(j>=0&&!bit(passed,LIGHT))s="F   转镜 "+(j+1)+"    →    "+list(coupling[j]);
-        if(signal>0&&!found&&i<0&&at(bridge,c)<0)s="上次钟声   "+echoDist+" 格";
+        if(signal>0&&!found&&s.isEmpty())s="钟距   "+echoDist+" 格";
         if(c==tower&&found)s=!up?"F   登台":bit(passed,BELL)?"F   降下":aligned()?"F   合月":cos(g.yaw-azimuth())<.9?"寻找双环    ·    R 降下":abs(lateral()-offset)<.111?"瞄准圆心":lateral()<offset?"D   右移":"A   左移";
-        for(int k=0;k<4;k++)if(g.span(c,gate[k])<=1&&!bit(passed,k))s=name[k]+"   ·   尚未点亮";
+        for(int k=0;k<4;k++)if(g.span(c,gate[k])<=1&&!bit(passed,k))s=name[k]+"   ·   未点亮";
         if(g.span(c,mid)<=1&&g.count<need)s="星门   "+g.count+" / "+need;
-        if(landing(c)&&!inSky())s=needSluice()?"按 F 乘电梯上楼，去水闸换潮":"按 F 乘电梯登上转桥";
+        if(landing(c)&&!inSky())s="F 乘电梯";
         if(inSky())s=skyGuide(c,current()==TIDE);
         if(tip>0&&!(selected==STAR&&!next.isEmpty()))s=advice();
         else if(g.notice>0&&(!inSky()||g.message.contains("已完成")||g.message.startsWith("换潮成功")||g.message.startsWith("日轮")))s=g.message;

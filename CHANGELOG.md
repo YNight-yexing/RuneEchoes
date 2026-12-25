@@ -1,5 +1,9 @@
 # 版本记录
 
+### [15.1 · 精简提示](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v15.1)
+
+交互键高亮，水轮分开显示预览和结果。潮汐地图分列展示桥位、水轮和联动桥号。四类解谜提示缩短，H 查看下一步。
+
 ### [15.0 · 潮汐引导与新剑](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v15.0)
 
 - 水轮显示操作预览、实际升降和下一步目标。地图分列桥位与水轮联动，水闸按换潮阶段引导。

@@ -406,10 +406,19 @@ public class MazeGame extends JPanel {
         if(s.isEmpty()||alpha<=0)return;
         Graphics2D g=(Graphics2D)p.create();
         g.setComposite(AlphaComposite.SrcOver.derive(min(1,alpha)));
-        int w=max(130,s.length()*11+48);
-        g.setPaint(new GradientPaint(640,y,new Color(0,9,16,199),640+w,y,new Color(0,9,16,0),true));
-        g.fillRect(640-w,y-28,2*w,41);
-        label(g,s,641,y+1,18,Color.BLACK);label(g,s,640,y,18,PEARL);g.dispose();
+        boolean key=s.length()>2&&s.charAt(1)==' '&&"FMRAD".indexOf(s.charAt(0))>=0;
+        String text=key?s.substring(1).stripLeading():s;
+        int size=17, tw=g.getFontMetrics(new Font(FONT,Font.PLAIN,size)).stringWidth(text);
+        int w=tw+(key?36:0)+38, left=640-w/2;
+        g.setColor(new Color(2,12,23,204));
+        g.fillRoundRect(left,y-25,w,39,10,10);
+        if(key){
+            g.setColor(GOLD);
+            g.drawRoundRect(left+13,y-18,25,24,6,6);
+            label(g,s.substring(0,1),left+26,y,16,GOLD);
+        }
+        label(g,text,640+(key?18:0),y,size,PEARL);
+        g.dispose();
     }
     void row(Graphics2D g,int x,int y,String text,Runnable action){
         int i=buttons.size();

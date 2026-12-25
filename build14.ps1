@@ -12,7 +12,7 @@ foreach($script in 'originals','upgrade','nocturne','look142','tide'){
 }
 & "$ue/Build/BatchFiles/Build.bat" EchoEditor Win64 Development "-Project=$pwd\Echo.uproject" -WaitMutex *> build.log; Get-Content build.log -Tail 10; if($LASTEXITCODE -eq 0){& "$ue/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$pwd\Echo.uproject" -noP4 -AdditionalCookerOptions=-NoZenStore -platform=Win64 -clientconfig=Shipping -build -cook -stage -compressed -pak -archive "-archivedirectory=$pwd\Dist" -unattended -utf8output *> ship.log; Get-Content ship.log -Tail 6}
 if($LASTEXITCODE){throw 'Build failed'}
-Copy-Item Core.jar launcher; & "$jdk/jpackage" --type app-image --name RuneEchoes --app-version 15.0 --input launcher --main-jar Core.jar --main-class Bridge --add-modules java.desktop,java.logging,jdk.charsets --dest Release --java-options "-Dsun.java2d.uiScale=1"
+Copy-Item Core.jar launcher; & "$jdk/jpackage" --type app-image --name RuneEchoes --app-version 15.1 --input launcher --main-jar Core.jar --main-class Bridge --add-modules java.desktop,java.logging,jdk.charsets --dest Release --java-options "-Dsun.java2d.uiScale=1"
 if($LASTEXITCODE){throw 'jpackage failed'}
 robocopy Dist\Windows Release\RuneEchoes\UE /E /XF *.pdb Manifest*.txt /NFL /NDL /NJH /NJS
 if($LASTEXITCODE -ge 8){throw 'copy failed'}

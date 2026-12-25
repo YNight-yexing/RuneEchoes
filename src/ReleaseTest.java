@@ -28,20 +28,20 @@ class ReleaseTest extends Stage{
     verify((mask^w.effect(w.links,w.advice(w.links,mask^w.phaseMask(i))))==w.phaseMask(i));
     for(int j=0;j<w.len;j++){
      x=cx(w.valve[j]);y=cy(w.valve[j]);
-     String expected=w.bridgeChanges(j,mask^w.links[j]);
-     w.interact();verify(message.contains(expected)&&w.water==(mask^w.links[j]));
+     String expected=w.bridgeChanges(j,mask^w.links[j]).replace("升起","已升").replace("降下","已降");
+     w.interact();verify(message.length()<=26&&message.contains(expected)&&w.water==(mask^w.links[j]));
      String last=message;w.interact();verify(!last.equals(message)&&w.water==mask);
     }
    }
    w.upstairs=true;w.height=Weave.HEIGHT;w.across=true;
    x=cx(w.sluice);y=cy(w.sluice);w.ask();
-   verify(w.advice().contains("地面"));
+   verify(w.advice().contains("下楼"));
    for(int i=0;i<2;i++){
     w.firstTide=i;w.crossed=1<<i;w.water=w.phaseMask(i);w.diverted=false;
     pitch=1;verify(w.advice().contains("蓝环"));
     yaw=Math.atan2(cy(w.bellows)-y,cx(w.bellows)-x);
     pitch=Math.atan2(w.targetZ(w.sluice)-w.height-.205,dist(w.bellows));
-    verify(w.advice().contains("按 F 换潮"));
+    verify(w.advice().equals("F 换潮"));
     w.interact();verify(w.diverted&&w.activeBridge()==1-i&&w.advice().contains("下楼"));
    }
   }
