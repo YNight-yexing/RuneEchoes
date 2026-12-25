@@ -8,8 +8,52 @@ class ReleaseTest extends Stage{
   for(int i=28;i<packet.position();i+=40)if(packet.getInt(i)==id)hits++;
   return hits;
  }
+ float swordCut(){
+  verify(countModel(-2001)==1);
+  float cut=Float.NaN;
+  for(int i=28;i<packet.position();i+=40){
+   int id=Math.abs(packet.getInt(i));
+   verify(id<17||id>27);
+   if(id==2001)cut=packet.getFloat(i+4);
+  }
+  return cut;
+ }
+ void verifyTides(){
+  for(int level=0;level<3;level++){
+   begin(level,42014);
+   Weave w=weave;
+   for(int mask=0;mask<=w.all;mask++){
+    w.water=mask;w.updateWater();
+    int i=w.nextBridge();
+    verify((mask^w.effect(w.links,w.advice(w.links,mask^w.phaseMask(i))))==w.phaseMask(i));
+    for(int j=0;j<w.len;j++){
+     x=cx(w.valve[j]);y=cy(w.valve[j]);
+     String expected=w.bridgeChanges(j,mask^w.links[j]);
+     w.interact();verify(message.contains(expected)&&w.water==(mask^w.links[j]));
+     String last=message;w.interact();verify(!last.equals(message)&&w.water==mask);
+    }
+   }
+   w.upstairs=true;w.height=Weave.HEIGHT;w.across=true;
+   x=cx(w.sluice);y=cy(w.sluice);w.ask();
+   verify(w.advice().contains("地面"));
+   for(int i=0;i<2;i++){
+    w.firstTide=i;w.crossed=1<<i;w.water=w.phaseMask(i);w.diverted=false;
+    pitch=1;verify(w.advice().contains("蓝环"));
+    yaw=Math.atan2(cy(w.bellows)-y,cx(w.bellows)-x);
+    pitch=Math.atan2(w.targetZ(w.sluice)-w.height-.205,dist(w.bellows));
+    verify(w.advice().contains("按 F 换潮"));
+    w.interact();verify(w.diverted&&w.activeBridge()==1-i&&w.advice().contains("下楼"));
+   }
+  }
+  System.out.println("All 56 bridge states, valve feedback and both sluice routes PASS");
+ }
  void verifyScene(){
+  verifyTides();
   begin(2,42014);
+  verify(swordCut()==0);
+  bounce=1;phase=1.3;verify(swordCut()==0);
+  pulse=.21;verify(swordCut()>.99);
+  pulse=0;bounce=phase=0;verify(swordCut()==0);
   for(int k=0;k<4;k++){
    int c=weave.gate[k];
    verify(!free(cx(c),cy(c)));
@@ -25,6 +69,22 @@ class ReleaseTest extends Stage{
   verify(countModel(-28)==original-1);
   int m=weave.mirror[0];P before=optic(m);x=cx(m);y=cy(m);verify(before.equals(optic(m)));
   verify(countModel(-56)==weave.len);
+  begin(2,1798176202671L);
+  Weave w=weave;
+  w.water=5;w.updateWater();
+  int b=w.bridge[0],step=wall[b-1]==0?1:n;
+  w.previous=b-step;
+  w.enter(b);w.enter(b-step);verify(w.crossed==0);
+  w.enter(b);w.enter(b+step);verify(w.crossed==1&&w.firstTide<0);
+  w.water=w.phaseMask(0);w.updateWater();w.checkTide();
+  verify(w.firstTide==0&&w.nextBridge()==1);
+  mapMode=1;w.focus=0;
+  press(104);verify(w.focus==3);press(98);verify(w.focus==0);
+  press(40);verify(w.focus==1);press(38);verify(w.focus==0);
+  press(37);verify(w.focus==0);
+  w.found=true;verify(countModel(-75)==1);
+  w.finish(3);verify(message.equals("寻钟已完成   解谜进度：1/4"));
+  System.out.println("Seed 1798176202671 / map / progress PASS");
   System.out.println("gate, guard despawn, fixed optics, bridges PASS");
  }
  public static void main(String[] a){new ReleaseTest().verifyScene();}

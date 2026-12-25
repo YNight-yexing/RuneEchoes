@@ -65,11 +65,11 @@ class WeaveTest extends Walk{
    do{
     int c=m.circuit[(p+length-++wrong)%length];go(cx(c),cy(c));
    }while(m.at(m.star,cell())<0);
-   ok(m.starsTouched()==1&&!Weave.bit(m.passed,k));
+   ok(m.starsTouched()==1&&!Weave.bit(m.passed,k)&&m.starGuide().startsWith("退过错星"));
    while(wrong>0){
     int c=m.circuit[(p+length- --wrong)%length];go(cx(c),cy(c));
    }
-   ok(m.cord.size()==1);
+   ok(m.cord.size()==1&&m.starGuide().startsWith("下一星"));
    for(int i=1;i<=m.circuit.length;i++){
     int c=m.circuit[(p+i)%m.circuit.length];go(cx(c),cy(c));
     if(i==m.circuit.length-1){

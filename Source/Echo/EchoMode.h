@@ -28,6 +28,7 @@ public:
  int LightFrame=0;
  TArray<class UPointLightComponent*> Lamps;
  class ACameraActor* Eye=nullptr;
+ class UStaticMeshComponent* Sword=nullptr;
  UPROPERTY() TObjectPtr<UTexture2D> Overlay;
  bool Capture=false;
  int LookSerial=0;

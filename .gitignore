@@ -8,7 +8,8 @@
 *.jar
 /Binaries/
 /Build/
-/Content/
+/Content/*
+!/Content/RelicSword/
 /DerivedDataCache/
 /Dist/
 /Intermediate/
@@ -36,3 +37,14 @@
 
 /Ship142/
 /Input142/
+
+/ShipLocal/
+/InputLocal/
+/classesLocal/
+
+/ShipSword/
+/InputSword/
+/classesSword/
+/classes15/
+/Input15/
+/pub15.ps1

@@ -1,6 +1,6 @@
 import unreal as u,pathlib
 lib=u.EditorAssetLibrary
-for k in [28,17]:
+for k in [28]:
  p=pathlib.Path(__file__).parent/f'Body{k}.glb'
  if lib.does_asset_exist(f'/Game/Original/Rig/Body{k}/SkeletalMeshes/Body{k}'):continue
  t=u.AssetImportTask()

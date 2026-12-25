@@ -2,6 +2,7 @@ import unreal as u, pathlib
 root=pathlib.Path(__file__).parent
 lib=u.EditorAssetLibrary
 for p in sorted((root/'Originals').glob('*.glb')):
+ if 17<=int(p.stem[1:])<=27:continue
  if 58<=int(p.stem[1:])<=68:p=root/'Meshes'/p.name
  dest='/Game/Original/'+p.stem
  path=dest+'/'+p.stem+'/StaticMeshes/'+p.stem

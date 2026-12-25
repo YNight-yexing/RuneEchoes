@@ -1,5 +1,6 @@
 #include "Misc/FileHelper.h"
 #include "EchoMode.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Components/SkyLightComponent.h"
@@ -83,6 +84,7 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
  PendingLook.RemoveAll([Ack](const FVector& V){return ((Ack-int(V.Z))&524287)<262144;});
  Eye->SetActorLocationAndRotation(Origin,BaseView);
  if(I[1]&1){Sockets.Reset();LightFrame=0;}
+ bool ShowSword=false;
  TMap<int,int> Used;
  if(I[1]&2)PlayerOwner->ConsoleCommand(TEXT("TOGGLEFULLSCREEN"));
  if(I[1]&1)for(auto& Pair:Scene)Pair.Value->ClearInstances();
@@ -91,7 +93,35 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
   int offset=8+j*10,id=I[offset],key=FMath::Abs(id);
   auto V=F+offset+1;
   if(id==1003){Sockets.Add(FVector(V[0],V[1],V[2])*600);continue;}
-  if(id==-17||id==-28){
+  if(id==-2001){
+   if(!Sword){
+    auto Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/RelicSword/Meshes/SM_RelicSword.SM_RelicSword"));
+    if(!Mesh)continue;
+    Sword=NewObject<UStaticMeshComponent>(Eye);
+    Sword->SetupAttachment(Eye->GetCameraComponent());
+    Sword->SetStaticMesh(Mesh);
+    Sword->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Sword->SetCastShadow(false);
+    Sword->SetCanEverAffectNavigation(false);
+    Sword->RegisterComponent();
+   }
+   ShowSword=true;
+   const double Cut=V[0];
+#if !UE_BUILD_SHIPPING
+   if(FParse::Param(FCommandLine::Get(),TEXT("SwordTest"))){
+    static bool Captured=false;
+    if(!Captured&&Cut>.68){Captured=true;FScreenshotRequest::RequestScreenshot(true);}
+   }
+#endif
+   const FQuat R=FQuat(FVector::ForwardVector,.20+1.65*Cut)*FQuat(FVector::RightVector,.24+.4*Cut)*FRotator(0,-67,180).Quaternion();
+   const auto B=Sword->GetStaticMesh()->GetBounds();
+   const FVector Pivot=B.Origin+FVector(0,0,B.BoxExtent.Z*.64);
+   const double Scale=13./B.BoxExtent.Z;
+   const FVector Grip=FVector(40+4*Cut,19-19*Cut,-18+11*Cut)*(2./3.);
+   Sword->SetRelativeTransform(FTransform(R,Grip-R.RotateVector(Pivot*Scale),FVector(Scale)));
+   continue;
+  }
+  if(id==-28){
    FVector Pos=FVector(V[0],V[1],V[2])*600;
    if(FVector::DistSquared(Origin,Pos)>6000.*6000.)continue;
    auto& Pool=Actors.FindOrAdd(key);int Index=Used.FindOrAdd(key)++;
@@ -112,8 +142,7 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
     T.SetRotation(FQuat(FVector::ForwardVector,Angle)*T.GetRotation());
     Body->SetBoneTransformByName(Bone,T,EBoneSpaces::ComponentSpace);
    };
-   if(key==17)Bend(TEXT("Wrist"),.075*V[8]);
-   else{
+   {
     double Beat=FMath::Sin(GetWorld()->GetTimeSeconds()*4+Index);
     Bend(TEXT("Spine"),Beat*.05+V[7]*.3);
     Bend(TEXT("Head"),-.06*Beat);
@@ -131,10 +160,11 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
    C=NewObject<UInstancedStaticMeshComponent>(Eye);
    C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(M);
    if(id==-78)C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Original/Nocturne/Night.Night")));
+   if(id==84)C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Original/Nocturne/Tide.Tide")));
    if(id==-80)C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Original/Nocturne/Range.Range")));
    if(key>=1000){const TCHAR* MaterialPath= key==1004 ? TEXT("/Game/Original/Nocturne/LiftGold.LiftGold") : key==1002 ? TEXT("/Game/Original/R1/R1/Materials/M_Stone_Mortar") : key==1000 ? TEXT("/Game/Original/Nocturne/Violet.Violet") : TEXT("/Game/Original/R53/R53/Materials/amber_core"); C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,MaterialPath));}
    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);C->SetCanEverAffectNavigation(false);
-   C->bDisallowNanite=(key>4);C->SetCastShadow((key!=17&&key!=18&&key!=4&&key!=1&&key<78)||key==1002);if(key==5||key==7||key==8)C->SetCullDistances(11500,16500);C->RegisterComponent();
+   C->bDisallowNanite=(key>4);C->SetCastShadow((key!=4&&key!=1&&key<78)||key==1002);if(key==5||key==7||key==8)C->SetCullDistances(11500,16500);C->RegisterComponent();
   }
   auto Bounds=C->GetStaticMesh()->GetBounds();
   FVector Scale=FVector(V[3],V[4],V[5])*300/Bounds.BoxExtent.ComponentMax(FVector(.01));
@@ -142,6 +172,7 @@ void AEchoHUD::Frame(const uint8* Bytes,int Size){
   FVector P=FVector(V[0],V[1],V[2])*600-Rot.RotateVector(Scale*Bounds.Origin);
   Updates.FindOrAdd(id).Emplace(Rot,P,Scale);
  }
+ if(Sword)Sword->SetVisibility(ShowSword);
  for(auto& Pair:Scene){
   auto C=Pair.Value;auto U=Updates.Find(Pair.Key);
   if(!U){if(Pair.Key<0&&C->GetInstanceCount())C->ClearInstances();continue;}
@@ -187,7 +218,7 @@ void AEchoHUD::DrawHUD(){
  if(PlayerOwner->WasInputKeyJustReleased(EKeys::F11))Send(TEXT("2 122"));
  if(PlayerOwner->WasInputKeyJustPressed(EKeys::F3))PlayerOwner->ConsoleCommand(TEXT("stat fps"));
  if(FPlatformTime::Seconds()-LastPacket>60||Link->GetConnectionState()==SCS_ConnectionError){FPlatformMisc::RequestExit(false);return;}
- static const TMap<FKey,int> Keys={{EKeys::W,87},{EKeys::A,65},{EKeys::S,83},{EKeys::D,68},{EKeys::F,70},{EKeys::H,72},{EKeys::M,77},{EKeys::B,66},{EKeys::R,82},{EKeys::LeftShift,16},{EKeys::Escape,27},{EKeys::Up,38},{EKeys::Down,40},{EKeys::Left,37},{EKeys::Right,39},{EKeys::Enter,10}};
+ static const TMap<FKey,int> Keys={{EKeys::W,87},{EKeys::A,65},{EKeys::S,83},{EKeys::D,68},{EKeys::F,70},{EKeys::H,72},{EKeys::M,77},{EKeys::B,66},{EKeys::R,82},{EKeys::LeftShift,16},{EKeys::Escape,27},{EKeys::NumPadEight,104},{EKeys::NumPadTwo,98},{EKeys::Up,38},{EKeys::Down,40},{EKeys::Left,37},{EKeys::Right,39},{EKeys::Enter,10}};
  for(auto K:Keys){
   if(PlayerOwner->WasInputKeyJustPressed(K.Key))Send(FString::Printf(TEXT("1 %d"),K.Value));
   if(PlayerOwner->WasInputKeyJustReleased(K.Key))Send(FString::Printf(TEXT("2 %d"),K.Value));
@@ -238,6 +269,10 @@ void AEchoHUD::DrawHUD(){
   double Now=FPlatformTime::Seconds();
   if(++FrameIndex>900&&FrameIndex<=2700)UE_LOG(LogTemp,Display,TEXT("FrameMs %.3f"),(Now-Prev)*1000.);
   Prev=Now;
+  if(FParse::Param(FCommandLine::Get(),TEXT("SwordTest"))){
+   if(FrameIndex==550)FScreenshotRequest::RequestScreenshot(true);
+   if(FrameIndex==630)Send(TEXT("5 640 360"));
+  }
   if(FrameIndex==2705)FScreenshotRequest::RequestScreenshot(true);
  }
 #endif

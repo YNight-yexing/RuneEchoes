@@ -51,7 +51,7 @@ class Stage extends Bridge {
       left=end;
      }
     }
-    if(rand.nextInt(6)==0)put(5,q.go(.146,t+PI/2).up(.025),.31,.21,.062,t);
+    if(rand.nextInt(6)==0&&i!=weave.tower&&!weave.landing(i))put(5,q.go(.146,t+PI/2).up(.025),.31,.21,.062,t);
     put(3,q.go(.05,t-PI/2).up(1.3),1.006,.217,.053,t);
     int blocks=4+rand.nextInt(3);
     double edge=-.5;
@@ -101,11 +101,8 @@ class Stage extends Bridge {
    if(a[10]>0)put(-45,mid.up(.416),.53,.06,.53,elapsed*.1);
    put(-46,mid.up(.416),.827,.153,.827,0);
    double swing=max(0,min(1,1-pulse*2));
-   double cut=swing<.16?-.12*sin(PI*swing/.16):pow(sin(PI*(swing-.16)/.84),2);
-   double handOffset=.054-.104*cut+(bob?.002*bounce*cos(phase/2):0);
-   P hand=new P(x,y,eye).go(.15*cos(pitch)+.024*sin(pitch),yaw).go(handOffset,yaw+PI/2).up(.15*sin(pitch)-.024*cos(pitch)+.017*cut);
-   pose(-17,hand,.059,.016,.125,yaw-1.22,pitch*.56-.2,-.26-cut*1.4);
-   pose(-18,hand.go(-.009+.07*sin(pitch),yaw).go(-.021+.049*cut,yaw+PI/2).up(-.074*cos(pitch)+.03*cut),.033,.033,.087,yaw,pitch-.22,.67+.44*cut);
+   double cut=pulse<=0?0:swing<.16?-.12*sin(PI*swing/.16):pow(sin(PI*(swing-.16)/.84),2);
+   put(-2001,new P(cut,0,0),0,0,0,0);
    if(spark>0)for(int i=0;i<8;i++){
     double r=.32-spark;
     P ember=new P(sx,sy,.26+.55*r-r*r*1.6+i*.003).go(r*.46,i*2.4);
@@ -136,9 +133,10 @@ class Stage extends Bridge {
     if(j<3)for(int sideRail:new int[]{-1,1})put(-60,e.go(.43*sideRail,t+PI/2).up(z/2),.082,.062,z,t);
     if(j<3){
      P deck=e.up(a[87]==index?a[88]:0);
-     put(-59,deck.up(-.043),.801,.801,.095,0);
+     // Disc face is 0.144 above the centre of the 0.477 m mesh.
+     put(-59,deck.up(.005-.095*.144/.477),.801,.801,.095,0);
      for(int side:new int[]{-1,1}){
-      P tip=deck.go(.275*side,t).up(.013);
+      P tip=deck.go(.275*side,t).up(.015);
       for(int arm:new int[]{-1,1})beam(tip,tip.go(-.099*side,t).go(.085*arm,t+PI/2),1004);
       for(int h=0;h<3;h++){
        P arrow=e.go(.393*side,t+PI/2).up(.27+.074*h);
@@ -186,7 +184,12 @@ class Stage extends Bridge {
    if(a[83]>=0){P end=optic((int)a[83]);beam(end,end.go(.48,(a[84]-1)*PI/2),1000);}
    for(int j=1;j<a[155];j++)beam(at((int)a[155+j]).up(.018),at((int)a[156+j]).up(.018),1001);
    if(a[99]>=0){
-    P t=at((int)a[99]);put(-75,t.up((a[89]>0?0:a[90])-.42),.88,.88,.851,0);
+    P t=at((int)a[99]);double rise=weave.lift;
+    // The planisphere is 1.0925 m up a 1.915 m mesh. Align its surface to the rider.
+    double h=.105+.289*min(1,rise/.45);
+    double deck=rise+.005;
+    put(-75,t.up(deck-h*(1.0925/1.915-.5)),.88,.88,h,0);
+    if(rise>.12)put(-1002,t.up((rise-.12)*.5),.47,.47,rise-.12,0);
     for(int j=1;j<=2;j++)put(-75-j,t.go(j*1.54,a[100]).go(a[154],a[100]+PI/2).up(1.755+j*.233),.58,.056,.58,a[100]-PI/2);
    }
   }

@@ -1,5 +1,11 @@
 # 版本记录
 
+### [15.0 · 潮汐引导与新剑](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v15.0)
+
+- 水轮显示操作预览、实际升降和下一步目标。地图分列桥位与水轮联动，水闸按换潮阶段引导。
+- 电梯与钟台盘面贴近地面，保留升降和瞄准功能。
+- 第一人称只显示新剑，保留挥剑。修正过桥记录，更新动态水面和织星提示。
+
 ### [13.1 · 深廊重绘](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v13.1)
 
 Godot 4.8 Forward+ 实时渲染，保留 Java 迷宫生成、四印解谜和战斗逻辑。原始 GLB、岩面细节、动态壁灯、天空环境及六组地面。F8 浏览图鉴，F3 查看显卡与帧率。
