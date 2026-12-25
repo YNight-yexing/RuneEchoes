@@ -1,6 +1,6 @@
 import unreal as u
 from pathlib import Path
-root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+root=Path(__file__).resolve().parents[2]/'assets'
 src=next((root/'UE5_Nocturne_Forge_Pack/HDRIs').glob('*04*.exr'))
 dst='/Game/Original/Nocturne'
 lib=u.EditorAssetLibrary

@@ -1,5 +1,5 @@
 import unreal as u, pathlib
-root=pathlib.Path(__file__).parent
+root=(pathlib.Path(__file__).resolve().parents[2]/'assets')
 lib=u.EditorAssetLibrary
 for p in sorted((root/'Originals').glob('*.glb')):
  if 17<=int(p.stem[1:])<=27:continue
@@ -17,5 +17,4 @@ for p in sorted((root/'Originals').glob('*.glb')):
    if not lib.rename_asset(m.get_path_name(),path):raise RuntimeError(str(m))
   lib.save_loaded_asset(m,False)
  u.log_warning('SOURCE '+path)
-exec((root/'materials.py').read_text(encoding='utf-8-sig').replace('/Game/Relics','/Game/Original').replace("  lib.save_loaded_asset(copy,False)","  copy.set_editor_property('used_with_nanite',True)\n  lib.save_loaded_asset(copy,False)"))
-
+exec(pathlib.Path(__file__).with_name('materials.py').read_text(encoding='utf-8-sig'))

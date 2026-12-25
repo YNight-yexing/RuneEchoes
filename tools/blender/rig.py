@@ -2,7 +2,7 @@ import bpy,pathlib
 from mathutils import Vector
 for k in [28]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
- root=pathlib.Path(__file__).parent
+ root=(pathlib.Path(__file__).resolve().parents[2]/'assets')
  bpy.ops.import_scene.gltf(filepath=str(root/'Originals'/f'R{k}.glb'))
  mesh=next(o for o in bpy.context.scene.objects if o.type=='MESH')
  bpy.context.view_layer.objects.active=mesh

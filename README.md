@@ -1,32 +1,42 @@
-# 深廊：符文回响 v15.1
+# 深廊 · 符文回响
 
-Windows x64 · Java 21 · Unreal Engine 5.9 · DirectX 12
+一款第一人称迷宫解谜游戏。循着钟声找到观测台，转动水轮改变桥位，在星线与光路之间寻找回到中心的路。
 
-解压后启动 RuneEchoes.exe。游戏通过本机回环端口 39414 同步 Java 和 UE。请只开一个实例。初次启动需要等待 UE 初始化。
+**[下载 v15.1 · Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.1/RuneEchoes-15.1-Win64.zip)**　[所有版本](https://github.com/YNight-yexing/RuneEchoes/releases)　[更新记录](CHANGELOG.md)　[构建指南](docs/BUILD.md)
 
-设置页和暂停页可拖动灵敏度滑块或使用左右方向键调节（10%–1500%），回车恢复默认值。WASD 移动，鼠标转向，左键挥剑或探钟，Shift 冲刺，F 操作机关，M 地图，H 提示，R 重置机关，Esc 暂停。困难要求集齐四印。
+## 开始游戏
 
-## 潮汐
+完整解压后运行 `RuneEchoes.exe`。需要 DirectX 12，包内已包含 Java 运行环境。首次启动请等待引擎初始化，同一时间只运行一个实例。
 
-打开 M 地图，用 ↑ ↓ 选中潮汐。圆圈是水轮，方块是桥。按 F 会反转该水轮所连的每座桥。1、2 号桥只升起一座，其余桥全部升起。先走到升起的主桥对岸，再乘金色电梯去桥心按 F，沿蓝色通道走到闸台中央，低头瞄准桥外蓝环按 F。换潮后原路回桥心转向，下楼走过另一座桥。按 H 可逐步查看提示。
+| 操作 | 按键 |
+| --- | --- |
+| 移动、冲刺 | WASD、Shift |
+| 转向、挥剑或探钟 | 鼠标、左键 |
+| 操作机关 | F |
+| 打开地图、切换谜题 | M、↑ ↓ 或小键盘 8 / 2 |
+| 查看提示 | H |
+| 收线或降台 | R |
+| 暂停 | Esc |
 
-## 工程
+<details>
+<summary>潮汐关卡提示（含解法）</summary>
 
-新剑资源随 Sources/Content/RelicSword 提供。保留此目录，并将 Sources 作为工程根目录。
+在地图上选中潮汐。圆圈是水轮，方块是桥。转动水轮会反转关联桥的升降状态。
 
-- src/Stage.java 负责场景布局与动画姿态。MazeGame.java、Weave.java 负责玩法和判定，Bridge.java 连接 UE 并绘制透明界面。
-- Source/Echo 负责输入、实例化、相机、灯光和界面合成。程序化关卡使用引擎 Entry 地图。旧 world 目录为历史实现，不参与运行。
-- Windows 构建使用 JDK 21、UE 5.9、MSVC 14.50 和 .NET Framework SDK 4.8。运行 build14.ps1 时指定 UE 引擎 Engine 目录和 JDK 根目录。
-- 发布包的 Sources/Originals 含原包 GLB，Sources/Meshes 含 058–068 组合网格。将两个目录复制到源码根目录后运行构建脚本。rig.py 可在 Blender 中重新绑定守卫。upgrade.py 在引擎构建时重采样纹理，普通纹理宽 2048，银河宽 8192。原文件分辨率保留。
-- Java 测试覆盖三档难度各 24 组种子与解谜顺序，关闭怪物。未覆盖实时渲染、碰撞边界及实战平衡。
-- 持剑手和守卫使用 Blender 蒙皮骨架与 UE PoseableMesh，前臂护甲为独立组件。界面使用 2560×1440 局部更新图层，场景独立渲染。旧版部分天空、特效及图鉴内容仍有差异。
+1. 让 1、2 号桥一升一降，其余桥全部升起。走过升起的主桥，到达对岸。
+2. 乘金色电梯上楼，到桥心按 F 转向，沿蓝色通道走到闸台中央。
+3. 低头瞄准桥外蓝环，按 F 换潮。回桥心转向，下楼走过另一座主桥。
 
+</details>
 
-## v15.0
+## 工程目录
 
-- 保留两轴小数输入，游戏中锁定鼠标并立即预览转向，按 Java 回执校正。暂停与地图释放鼠标。
-- 壁灯固定在灯芯，远距离渐隐。主体地面和墙体移除距离截断。修复远山透明遮罩与紫色光路，墙脚石块按种子错落排布。
-- 水轮每次转动 22.5°，水闸架补支座。转桥桥心与两翼分开装配，升降台增加金色方向标。
-- 困难开局 8 名守卫，上限 12，每 8–11 秒尝试增援，附近已有三名时跳过。四印条件不变。
-- 删除 F8 入口和快捷键，暂停页移除重叠的提示。游戏中仍可按 H。
-- 构建时 look142.py 生成山景、升降台与光路材质。运行 UITest 请将 user.home 指向临时目录，避免写入个人灵敏度设置。
+| 目录 | 内容 |
+| --- | --- |
+| [game](game/) | Java 迷宫生成、四类解谜、战斗、界面和测试 |
+| [unreal](unreal/) | Unreal Engine 5.9 工程、C++ 渲染与输入、剑模型 |
+| [assets](assets/) | 界面素材和守卫模型 |
+| [tools](tools/) | Windows 构建脚本、UE 资源导入和 Blender 蒙皮工具 |
+| [docs](docs/) | 构建说明、操作指南和[素材署名](docs/SOURCES_AND_LICENSES.md) |
+
+历史源码可在 [v13.1 的 Godot 工程](https://github.com/YNight-yexing/RuneEchoes/tree/v13.1/world) 和 [v15.1 发布时的目录](https://github.com/YNight-yexing/RuneEchoes/tree/v15.1) 中查看。

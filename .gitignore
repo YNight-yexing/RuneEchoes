@@ -48,3 +48,16 @@
 /classes15/
 /Input15/
 /pub15.ps1
+
+# Source layout
+/assets/Originals/
+/assets/Meshes/
+/assets/UE5_Nocturne_Forge_Pack/
+/unreal/Binaries/
+/unreal/Build/
+/unreal/DerivedDataCache/
+/unreal/Intermediate/
+/unreal/Saved/
+/unreal/Content/*
+!/unreal/Content/RelicSword/
+__pycache__/
