@@ -7,6 +7,12 @@ class WeaveTest extends Walk{
  void travel(int dest){
   boolean skip=dest!=weave.mid&&count>=weave.need;
   if(skip)wall[weave.mid]=1;
+  if(weave.hard){
+   int[] saved=wall.clone();for(int c:weave.bridge)wall[c]=1;
+   int[] route=weave.path(cell(),dest);System.arraycopy(saved,0,wall,0,wall.length);
+   if(skip)wall[weave.mid]=0;ok(route.length>0);
+   for(int c:route)go(cx(c),cy(c));return;
+  }
   int a=weave.bridge[0],b=weave.bridge[1],u=wall[a],v=wall[b];
   wall[a]=wall[b]=1;
   int[] path=weave.path(cell(),dest);
@@ -46,12 +52,22 @@ class WeaveTest extends Walk{
   int end=light?m.sun:m.sluice,t=light?m.source:m.bellows;
   go(cx(end),cy(end));
   pitch=0;yaw=atan2(cy(t)-y,cx(t)-x)+PI;tap(VK_F);ok(light?!m.focused:!m.diverted);
+  if(m.hard&&!light){
+   int after=m.water;ok(m.skyGuide(end,true).equals("F 换潮"));
+   tap(VK_F);ok(m.water==(after^m.tideMask));tap(VK_F);ok(m.water==after);
+  }else{
   yaw-=PI;pitch=atan2(m.targetZ(end)-m.height-.205,dist(t));ok(m.aimed(end));
   notice=0;snap(light?"sun":"sluice",yaw,pitch);
   tap(VK_F);ok(light?m.focused:m.diverted);
   if(light){tap(VK_M);snap("upper",yaw,pitch);tap(VK_M);}
+  }
   go(cx(m.hub),cy(m.hub));tap(VK_F);waitFor(.8);go(cx(to),cy(to));
   tap(VK_F);waitFor(1.6);ok(!m.inSky()&&cell()==to);pitch=0;
+ }
+ void setWater(int target){
+  int mask=weave.advice(weave.links,weave.water^target);
+  for(int j=0;j<weave.tides;j++)if(Weave.bit(mask,j)){travel(weave.valve[j]);tap(VK_F);}
+  ok(weave.water==target);
  }
  void solveSchool(int k)throws Exception{
   Weave m=weave;
@@ -82,6 +98,17 @@ class WeaveTest extends Walk{
    yaw=m.azimuth();pitch=.15;ok(!m.aligned());
    int key=m.offset>0?VK_D:VK_A;keys.add(key);waitFor(abs(m.offset));keys.remove(key);ok(m.aligned());snap("tower",yaw,pitch);snap("above",yaw,-.38);pitch=.15;
    tap(VK_F);waitFor(2.3);
+  }else if(k==1&&m.hard){
+   int initial=m.water;
+   upper(false);ok(m.water==(initial^m.tideMask));
+   setWater(m.tideMask);
+   for(int i=0;i<m.tides;i++){
+    int c=m.bridge[i],step=wall[c+1]==0?1:n;
+    travel(c-step);go(cx(c),cy(c));go(cx(c-step),cy(c-step));
+    ok(!Weave.bit(m.crossed,i));go(cx(c),cy(c));go(cx(c+step),cy(c+step));
+    ok(Weave.bit(m.crossed,i));
+   }
+   setWater(m.targetWater);
   }else if(k==1){
    int first=(int)(seed&1);
    cross(first);ok(!Weave.bit(m.passed,k));

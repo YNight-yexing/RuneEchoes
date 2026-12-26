@@ -1,6 +1,6 @@
 # 从源码构建
 
-以下步骤适用于 main 分支。v15.1 下载包内的 Sources 保留了发布时的目录结构。
+以下步骤适用于 main 分支。main 仅保留源码与必要 UI 素材，完整构建资源随发行包提供。
 
 ## Java 测试
 
@@ -17,7 +17,7 @@ $jdk = 'C:\Program Files\Java\jdk-21'
 
 需要 JDK 21、UE 5.9、MSVC 14.50 和 .NET Framework SDK 4.8。建议使用较短的仓库路径。请关闭正在使用同一工程的 UE 编辑器。
 
-从 [v15.1 Windows 包](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v15.1) 解压 RuneEchoes/Sources。只需将下列三个资源目录放进 assets。首次配置时可运行以下命令。
+从 [v15.2 Windows 包](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v15.2) 解压 `RuneEchoes/Sources`。只需将下列三个资源目录放进 assets。
 
 ```powershell
 $source = 'D:\RuneEchoes\Sources'

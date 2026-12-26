@@ -1,5 +1,14 @@
 # 版本记录
 
+### [15.2 · 困难潮汐](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v15.2)
+
+随机生成 4–6 座桥与等量地面水轮，逐局验证可解性。桥位以二进制串表示，每个水轮异或 1–3 座桥且必含同号桥；上层大水轮按 F 反转全部桥位，移除地上蓝环瞄准要求。按 1、2、…、n 顺序完整渡桥后，当前桥位匹配目标即通关。地图显示桥位、进度、联动与目标。轻松与标准保留双桥规则。
+
+[Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-Win64.zip) · [源码](https://github.com/YNight-yexing/RuneEchoes/tree/v15.2)
+
+SHA-256  
+**7c7dd53c60263e3f2a83292b0cc0139d2772be450a59461229c6a339cf5366bb**
+
 ### [15.1 · 精简提示](https://github.com/YNight-yexing/RuneEchoes/releases/tag/v15.1)
 
 交互键高亮，水轮分开显示预览和结果。潮汐地图分列展示桥位、水轮和联动桥号。四类解谜提示缩短，H 查看下一步。
@@ -143,6 +152,3 @@ SHA-256
 
 SHA-256  
 `3fb1ade438a14388f8c105fee1b7356f0ad21b2ca304434ed9a8a47e16046b56`
-
-
-

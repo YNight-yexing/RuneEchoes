@@ -19,7 +19,7 @@ class ReleaseTest extends Stage{
   return cut;
  }
  void verifyTides(){
-  for(int level=0;level<3;level++){
+  for(int level=0;level<2;level++){
    begin(level,42014);
    Weave w=weave;
    for(int mask=0;mask<=w.all;mask++){
@@ -45,9 +45,52 @@ class ReleaseTest extends Stage{
     w.interact();verify(w.diverted&&w.activeBridge()==1-i&&w.advice().contains("下楼"));
    }
   }
-  System.out.println("All 56 bridge states, valve feedback and both sluice routes PASS");
+  System.out.println("All 24 easy/standard bridge states, valve feedback and both sluice routes PASS");
+ }
+ void verifyHardTides(){
+  int sizes=0;
+  for(int seed=0;seed<128;seed++){
+   begin(2,seed);
+   Weave w=weave;
+   int nBridges=w.tides;
+   verify(nBridges>=4&&nBridges<=6&&w.valve.length==nBridges&&w.bridge.length==nBridges);
+   sizes|=1<<nBridges;
+   int singles=0,triples=0;
+   for(int i=0;i<nBridges;i++){
+    int size=Integer.bitCount(w.links[i]);
+    verify(Weave.bit(w.links[i],i)&&size<=3);
+    if(size==1)singles++;
+    if(size==3)triples++;
+   }
+   verify(singles<=1&&2*triples>=nBridges);
+   for(int m=0;m<=w.tideMask;m++)verify(w.effect(w.links,w.advice(w.links,m))==m);
+   w.water=0;w.updateWater();verify(w.validBanks());
+   if(nBridges==6){
+    verify(w.bits(20).equals("001010")&&w.bits(20^19).equals("111000"));
+    verify(w.bits(20^w.tideMask).equals("110101"));
+   }
+   w.water=w.targetWater;w.updateWater();w.checkTide();verify(count==0);
+   w.water=w.tideMask;w.updateWater();
+   for(int j=-1;j<nBridges;j++){
+    int b=w.bridge[j<0?1:j],step=b%n%2==0?1:n;
+    w.previous=b-step;w.enter(b);w.enter(b-step);
+    verify(w.crossed==(1<<Math.max(0,j))-1);
+    w.enter(b);w.enter(b+step);verify(w.crossed==(1<<(j+1))-1);
+   }
+   if(w.targetWater!=w.tideMask){
+    verify(count==0);
+    w.water=w.targetWater^w.tideMask;w.updateWater();
+    w.upstairs=true;x=cx(w.sluice);y=cy(w.sluice);pitch=1.2;
+    w.interact();
+   }
+   verify(count==1&&Weave.bit(w.passed,Weave.TIDE)&&w.water==w.targetWater);
+   w.checkTide();verify(count==1);
+  }
+  verify(sizes==112);
+  System.out.println("Hard tides: 128 seeds, full state coverage, ordered crossings and delayed completion PASS");
  }
  void verifyScene(){
+  verifyHardTides();
   verifyTides();
   begin(2,42014);
   verify(swordCut()==0);
@@ -68,8 +111,8 @@ class ReleaseTest extends Stage{
   verify(original>0);guards[0].hits=2;guards[0].stun=1.5;
   verify(countModel(-28)==original-1);
   int m=weave.mirror[0];P before=optic(m);x=cx(m);y=cy(m);verify(before.equals(optic(m)));
-  verify(countModel(-56)==weave.len);
-  begin(2,1798176202671L);
+  verify(countModel(-56)==weave.tides&&countModel(-68)==0&&countModel(-55)==weave.tides+1);
+  begin(1,1798176202671L);
   Weave w=weave;
   w.water=5;w.updateWater();
   int b=w.bridge[0],step=wall[b-1]==0?1:n;

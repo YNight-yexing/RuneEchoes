@@ -146,7 +146,14 @@ class Stage extends Bridge {
     }
     if(a[87]!=index)put(-61,e.up(z-.05),.991,.744,.105,t);
     if(j==3)put(-65,e.up(z+.241),.46,.46,.482,t);
-    if(j==4)put(-66,e.up(z-.04),.62,.61,.088,t);
+    if(j==4){
+     put(-66,e.up(z-.04),.62,.61,.088,t);
+     if(weave.hard){
+      P wheel=e.go(.37,t).up(z);
+      put(-54,wheel.up(.15),.31,.29,.30,t);
+      pose(-55,wheel.up(.329),.46,.15,.46,t-PI/2,weave.angle(weave.tides),0);
+     }
+    }
    }
    P sun=at((int)a[1403]),aim=at((int)a[97]).up(2.52),well=at((int)a[1405]).up(1.08);
    double d=atan2(sun.y-hub.y,sun.x-hub.x);
@@ -155,26 +162,31 @@ class Stage extends Bridge {
    for(int side:new int[]{1,-1})
     put(-61,hub.go(.969*side,rotation).up(z-.056),1.088,.743,.116,rotation);
    put(-67,aim,.644,.069,.644,d+PI/2);
-   // Maintain sightline height from the upper deck. Support both trunnion feet.
-   double footing=well.z-.253-.434;
-   for(int side:new int[]{-1,1}){
-    P base=well.go(.282*side,d+PI/2).up(-well.z);
-    put(-2,base.up(.044),.23,.232,.099,d);
-    put(-1002,base.up(footing*.5),.154,.153,footing,d);
-    put(-2,base.up(footing-.031),.19,.192,.066,d);
+   if(!weave.hard){
+    // Maintain sightline height from the upper deck. Support both trunnion feet.
+    double footing=well.z-.253-.434;
+    for(int side:new int[]{-1,1}){
+     P base=well.go(.282*side,d+PI/2).up(-well.z);
+     put(-2,base.up(.044),.23,.232,.099,d);
+     put(-1002,base.up(footing*.5),.154,.153,footing,d);
+     put(-2,base.up(footing-.031),.19,.192,.066,d);
+    }
+    put(-68,well.up(-.253),.714,.28,.868,d+PI/2);
    }
-   put(-68,well.up(-.253),.714,.28,.868,d+PI/2);
    if(a[85]>0){beam(sun.up(z+.49),aim,1000);beam(aim,optic((int)a[97]),1000);}
-   if(a[86]>0)beam(at((int)a[1404]).up(z+.06),well,1001);
+   if(!weave.hard&&a[86]>0)beam(at((int)a[1404]).up(z+.06),well,1001);
+   for(int i=0;i<weave.tides;i++){
+    P v=at(weave.valve[i]);
+    boolean open=((int)a[95]&(1<<i))!=0;
+
+    put(-54,v.up(.113),.226,.212,.22,PI/2);pose(-55,v.up(.242),.339,.11,.339,0,weave.angle(i),0);
+    put(-56,at(weave.bridge[i]).up(open?-.042:-.456),.988,.988,.092,0);
+   }
    for(int i=0;i<a[92];i++){
-    P p=at((int)a[104+i]),v=at((int)a[109+i]),m=optic((int)a[119+i]);
+    P p=at((int)a[104+i]),m=optic((int)a[119+i]);
     pose(-52,p,.485,.029,.485,0,0,PI/2);
     for(int j=0;j<=i;j++)put(-51,p.go(.14,2*PI*j/(i+1)).up(.03),.035,.035,.042,0);
     put(-53,p.up(.285+.03*sin(elapsed*2+i)),.19,.17,.227,elapsed*.44);
-    boolean open=((int)a[95]&(1<<i))!=0;
-    
-    put(-54,v.up(.113),.226,.212,.22,PI/2);pose(-55,v.up(.242),.339,.11,.339,0,weave.angle(i),0);
-    put(-56,at((int)a[114+i]).up(open?-.042:-.456),.988,.988,.092,0);
     double ang=((int)a[96]&(1<<i))!=0?.785:-.785;
     put(-69,m.up(-m.z*.5),.155,.155,m.z,0);
     put(-70,m,.387,.037,.259,ang);put(-71,m,.346,.012,.225,ang);

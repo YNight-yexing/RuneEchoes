@@ -43,7 +43,7 @@ try {
     Assert-Success "UE (see $out/build.log)"
     & "$ue/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$project" -noP4 -AdditionalCookerOptions=-NoZenStore -platform=Win64 -clientconfig=Shipping -build -cook -stage -compressed -pak -archive "-archivedirectory=$out\Dist" -unattended -utf8output *> "$out/ship.log"
     Assert-Success "Shipping (see $out/ship.log)"
-    & "$jdk/jpackage" --type app-image --name RuneEchoes --app-version 15.1 --input "$out/launcher" --main-jar Core.jar --main-class Bridge --add-modules java.desktop,java.logging,jdk.charsets --dest "$out/Release" --java-options "-Dsun.java2d.uiScale=1"
+    & "$jdk/jpackage" --type app-image --name RuneEchoes --app-version 15.2 --input "$out/launcher" --main-jar Core.jar --main-class Bridge --add-modules java.desktop,java.logging,jdk.charsets --dest "$out/Release" --java-options "-Dsun.java2d.uiScale=1"
     Assert-Success 'jpackage'
     $game="$out/Release/RuneEchoes"
     robocopy "$out/Dist/Windows" "$game/UE" /E /XF *.pdb Manifest*.txt /NFL /NDL /NJH /NJS

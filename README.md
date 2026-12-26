@@ -1,8 +1,8 @@
 # 深廊 · 符文回响
 
-一款第一人称迷宫解谜游戏，基于 Unreal Engine 5.9 引擎。循着钟声找到观测台，转动水轮改变桥位，在星线与光路之间寻找回到中心的路。
+一款第一人称迷宫解谜游戏。循着钟声找到观测台，转动水轮改变桥位，在星线与光路之间寻找回到中心的路。
 
-**[下载 v15.1 · Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.1/RuneEchoes-15.1-Win64.zip)**　[所有版本](https://github.com/YNight-yexing/RuneEchoes/releases)　[更新记录](CHANGELOG.md)　[构建指南](docs/BUILD.md)
+**[下载 v15.2 · Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-Win64.zip)**　[所有版本](https://github.com/YNight-yexing/RuneEchoes/releases)　[更新记录](CHANGELOG.md)　[构建指南](docs/BUILD.md)
 
 ## 开始游戏
 
@@ -19,7 +19,7 @@
 | 暂停 | Esc |
 
 <details>
-<summary>潮汐关卡提示（含解法）</summary>
+<summary>轻松与标准 · 潮汐关卡提示（含解法）</summary>
 
 在地图上选中潮汐。圆圈是水轮，方块是桥。转动水轮会反转关联桥的升降状态。
 
@@ -28,6 +28,12 @@
 3. 低头瞄准桥外蓝环，按 F 换潮。回桥心转向，下楼走过另一座主桥。
 
 </details>
+
+## v15.2 · 困难潮汐
+
+按 M 切换到潮汐页。每局 4–6 座桥，地面水轮与桥数量相同。每个水轮反转 1–3 座桥，必定包括同号桥。单桥水轮最多一个，至少半数水轮同时控制三座桥。地图中白色表示升起，蓝色表示沉下。上层大水轮按 F 反转所有桥，无需瞄准。
+
+按编号从小到大完整渡过每座桥，再让当前状态与目标一致。可以先调好，也可以过完再调。
 
 ## 工程目录
 
