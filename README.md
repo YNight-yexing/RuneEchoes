@@ -8,11 +8,11 @@
 
 ### 直接游玩
 
-[下载 Windows 免安装版](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-Win64-Portable.zip)。完整解压后，双击 RuneEchoes 文件夹内的 `RuneEchoes.exe`。请保留同目录的 app、runtime 和 UE 文件夹。无需安装 Java 或虚幻引擎。
+[下载 Windows 完整版（含源码）](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-Win64-Full.zip)。完整解压后，双击 RuneEchoes 文件夹内的 `RuneEchoes.exe`。请保留同目录的 app、runtime 和 UE 文件夹。无需安装 Java 或虚幻引擎。
 
 ### 从源码编译
 
-[下载包含全部资源的源码包](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-BuildAndPlay.zip)。如果已克隆本仓库，请将完整源码包中 assets 下的 Originals、Meshes 和 UE5_Nocturne_Forge_Pack 三个目录复制到仓库的 assets 目录。
+同一个下载包的 `Sources` 目录包含源码、构建脚本和全部构建资源。仅在需要重新编译时执行以下步骤。如果已克隆本仓库，可将 `Sources/assets` 下的 Originals、Meshes 和 UE5_Nocturne_Forge_Pack 三个目录复制到仓库的 assets 目录。
 
 #### 编译环境
 
@@ -24,7 +24,7 @@
 
 #### 编译并启动
 
-1. 将压缩包完整解压到较短的英文路径，例如 `D:\Games\RuneEchoes-15.2`。所需美术资源已包含在包内。
+1. 将完整包解压到较短的英文路径，打开 `RuneEchoes\Sources` 目录。
 2. 双击 `BuildAndPlay.cmd`。如果脚本未找到引擎，请将环境变量 `UE_ENGINE` 设为引擎的 Engine 目录，例如 `D:\Epic Games\UE_5.9\Engine`，再重新运行。
 3. 等待编译和打包完成，游戏会自动启动。首次运行需要编译着色器，请耐心等待。若构建失败，请查看 `Build\时间戳\` 下的日志。
 
