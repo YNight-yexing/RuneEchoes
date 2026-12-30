@@ -1,50 +1,33 @@
-# 深廊 · 符文回响
+# 深廊 · 符文回响 v15.2
 
-一款第一人称迷宫解谜游戏。循着钟声找到观测台，转动水轮改变桥位，在星线与光路之间寻找回到中心的路。
+## 项目简介
 
-**[下载 v15.2 · Windows x64](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-Win64.zip)**　[所有版本](https://github.com/YNight-yexing/RuneEchoes/releases)　[更新记录](CHANGELOG.md)　[构建指南](docs/BUILD.md)
+《深廊 · 符文回响》是一款第一人称迷宫解谜游戏。玩家在随机生成的迷宫中探索，避开或击退守卫，破解织星、潮汐、折光和寻钟四类机关，最终返回中央星门。
 
-## 开始游戏
+## 运行说明
 
-完整解压后运行 `RuneEchoes.exe`。需要 DirectX 12，包内已包含 Java 运行环境。首次启动请等待引擎初始化，同一时间只运行一个实例。
+### 直接游玩
 
-| 操作 | 按键 |
-| --- | --- |
-| 移动、冲刺 | WASD、Shift |
-| 转向、挥剑或探钟 | 鼠标、左键 |
-| 操作机关 | F |
-| 打开地图、切换谜题 | M、↑ ↓ 或小键盘 8 / 2 |
-| 查看提示 | H |
-| 收线或降台 | R |
-| 暂停 | Esc |
+[下载 Windows 免安装版](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-Win64-Portable.zip)。完整解压后，双击 RuneEchoes 文件夹内的 `RuneEchoes.exe`。请保留同目录的 app、runtime 和 UE 文件夹。无需安装 Java 或虚幻引擎。
 
-<details>
-<summary>轻松与标准 · 潮汐关卡提示（含解法）</summary>
+### 从源码编译
 
-在地图上选中潮汐。圆圈是水轮，方块是桥。转动水轮会反转关联桥的升降状态。
+[下载包含全部资源的源码包](https://github.com/YNight-yexing/RuneEchoes/releases/download/v15.2/RuneEchoes-15.2-BuildAndPlay.zip)。如果已克隆本仓库，请将完整源码包中 assets 下的 Originals、Meshes 和 UE5_Nocturne_Forge_Pack 三个目录复制到仓库的 assets 目录。
 
-1. 让 1、2 号桥一升一降，其余桥全部升起。走过升起的主桥，到达对岸。
-2. 乘金色电梯上楼，到桥心按 F 转向，沿蓝色通道走到闸台中央。
-3. 低头瞄准桥外蓝环，按 F 换潮。回桥心转向，下楼走过另一座主桥。
+#### 编译环境
 
-</details>
+- Windows 10 或 11（64 位），显卡支持 DirectX 12。
+- PowerShell 7，确保可以运行 `pwsh`。
+- 完整的 JDK 21，将 `JAVA_HOME` 设为 JDK 安装目录。
+- Unreal Engine 5.9，安装 Win64 构建平台和引擎自带的 Python 编辑器插件。
+- Visual Studio 的 C++ 游戏开发工具、MSVC 14.50、Windows SDK 和 .NET Framework SDK 4.8。
 
-## v15.2 · 困难潮汐
+#### 编译并启动
 
-按 M 切换到潮汐提示。每局随机 4–6 座桥，地面水轮与桥数量相同。每个水轮反转 1–3 座桥，必定包括同号桥。单桥水轮最多一个，至少半数水轮同时控制三座桥。地图中白色表示升起，蓝色表示沉下。上层大水轮按 F 反转所有桥。
+1. 将压缩包完整解压到较短的英文路径，例如 `D:\Games\RuneEchoes-15.2`。所需美术资源已包含在包内。
+2. 双击 `BuildAndPlay.cmd`。如果脚本未找到引擎，请将环境变量 `UE_ENGINE` 设为引擎的 Engine 目录，例如 `D:\Epic Games\UE_5.9\Engine`，再重新运行。
+3. 等待编译和打包完成，游戏会自动启动。首次运行需要编译着色器，请耐心等待。若构建失败，请查看 `Build\时间戳\` 下的日志。
 
-按编号从小到大完整渡过每座桥，再让当前状态与目标状态一致。可以先调好，也可以过完再调。
+#### 再次运行
 
-目标桥态、水轮与桥的数量、水轮关联哪座桥随机生成。
-
-## 工程目录
-
-| 目录 | 内容 |
-| --- | --- |
-| [game](game/) | Java 迷宫生成、四类解谜、战斗、界面和测试 |
-| [unreal](unreal/) | Unreal Engine 5.9 工程、C++ 渲染与输入、剑模型 |
-| [assets](assets/) | 界面素材和守卫模型 |
-| [tools](tools/) | Windows 构建脚本、UE 资源导入和 Blender 蒙皮工具 |
-| [docs](docs/) | 构建说明、操作指南和[素材署名](docs/SOURCES_AND_LICENSES.md) |
-
-历史源码可在 [v13.1 的 Godot 工程](https://github.com/YNight-yexing/RuneEchoes/tree/v13.1/world) 和 [v15.1 发布时的目录](https://github.com/YNight-yexing/RuneEchoes/tree/v15.1) 中查看。
+直接打开 `Build\时间戳\Release\RuneEchoes\RuneEchoes.exe`。如需在其他电脑上游玩，请复制整个 `Release\RuneEchoes` 文件夹。
